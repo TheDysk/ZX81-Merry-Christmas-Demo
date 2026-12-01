@@ -35,6 +35,7 @@ class ZX81:
         self.frame_count = 0
         self.bad_writes = []
         self.rom_writes = []
+        self.first_byte_t = None
         self.vsync_lengths = []
         m.set_input_callback(self.inp)
         m.set_output_callback(self.outp)
@@ -173,6 +174,11 @@ class ZX81:
                     m.r = m.a
                     self.t += 9
                     continue
+                if b == 0xE9:                   # JP (HL)
+                    self.inc_r()
+                    m.pc = m.hl
+                    self.t += 4
+                    continue
                 if b == 0xC9:
                     self.inc_r()
                     m.pc = self.pop()
@@ -208,6 +214,8 @@ class ZX81:
             pix ^= 0xFF
         att = mem[pc | 0x8000] if self.chroma else 0
         self.events.append((self.t, pix, att, pc))
+        if self.first_byte_t is None:
+            self.first_byte_t = self.t
 
     # -------------------------------------------------- picture
     def render(self, frame=-1, scale=2):

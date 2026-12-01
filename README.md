@@ -87,13 +87,14 @@ standard Zilog mnemonics.
 | `gif.py`      | Measures timings and records an animated GIF preview         |
 | `leak.py`     | Checks the snow leaves no stray pixels behind                |
 | `prof.py`     | Rough per-routine time profile                               |
+| `drvtime.py`  | Measures the display driver's timing (174 T to first byte, 207 T per line) |
 
 The test scripts need the `z80` Python package (`pip install z80`) and a ZX81
 ROM image saved as `zx81.rom` in the project folder (not included).
 
 ## Credits
 
-The WRX and Chroma 81 display-driver timing follows the routine in the z88dk
-library (HRG_Tool by Matthias Swatosch, based on Wilf Rigter's WRX technique).
-Chroma 81 port and attribute details are from Paul Farrow's Chroma 81
-technical description.
+The display driver is original code written for this demo. It uses the WRX
+hi-res technique devised by Wilf Rigter: the RAM pack supplies pixel data
+during the Z80's refresh cycle. Chroma 81 port and attribute details are from
+Paul Farrow's Chroma 81 technical description.

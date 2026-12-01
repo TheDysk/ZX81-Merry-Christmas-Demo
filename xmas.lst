@@ -5,7 +5,7 @@
 408C  3E 00                              ld a,0
 408E  20 01                              jr nz,st_nochr
 4090  3C                                 inc a
-4091  32 65 47                 st_nochr: ld (chroma),a
+4091  32 F9 46                 st_nochr: ld (chroma),a
 4094  21 00 60                           ld hl,HBUF          ; clear bitmap
 4097  11 01 60                           ld de,HBUF+1
 409A  01 FF 17                           ld bc,6143
@@ -16,1177 +16,1387 @@
 40A7  01 FF 01                           ld bc,0x01FF
 40AA  36 00                              ld (hl),0
 40AC  ED B0                              ldir
-40AE  21 5B 41                           ld hl,hr_wrx        ; pick display handler
-40B1  3A 65 47                           ld a,(chroma)
-40B4  B7                                 or a
-40B5  28 03                              jr z,st_h1
-40B7  21 84 41                           ld hl,hr_chr
-40BA  22 66 47                 st_h1:    ld (hvec),hl
-40BD  CD 45 41                           call sync_frame     ; switch at the start of the top margin
-40C0  DD 2A 66 47                        ld ix,(hvec)        ; ROM NMI code does JP (IX) after the margin
-40C4  3A 65 47                           ld a,(chroma)
-40C7  B7                                 or a
-40C8  28 0A                              jr z,st_noc2
-40CA  CD 22 43                           call attr_init
-40CD  3E 31                              ld a,0x30+PAPER     ; colour on, attribute-file mode, border colour
-40CF  01 EF 7F                           ld bc,0x7FEF
-40D2  ED 79                              out (c),a
-40D4  3E B6                              ld a,0xB6           ; OR
-40D6  CD 13 42                           call set_op
-40D9  21 8E 47                           ld hl,txt_merry     ; "Merry"
-40DC  11 54 01                           ld de,MERRY_Y*256+MERRY_X
-40DF  01 0C 1F                           ld bc,MERRY_H*256+MERRY_W
-40E2  CD 1D 42                           call blit
-40E5  21 02 49                           ld hl,txt_xmas      ; "Christmas"
-40E8  11 39 A9                           ld de,XMAS_Y*256+XMAS_X
-40EB  01 12 16                           ld bc,XMAS_H*256+XMAS_W
-40EE  CD 1D 42                           call blit
-40F1  CD 71 43                           call draw_trunk
-40F4  21 8E 4A                           ld hl,spr_star
-40F7  11 78 21                           ld de,STAR_Y*256+STAR_X
-40FA  01 02 0C                           ld bc,STAR_H*256+STAR_W
-40FD  CD 1D 42                           call blit
-4100  11 78 21                           ld de,STAR_Y*256+STAR_X
-4103  01 0A 0C                           ld bc,STAR_H*256+STAR_W/8*8+8
-4106  3E 1E                              ld a,ATTR_STAR
-4108  CD F8 42                           call attr_box
-410B  CD A1 43                           call draw_spiral
-410E  CD D6 44                           call draw_baubles
-4111  CD 21 45                           call init_lights
-4114  CD D8 45                           call init_snow
-4117  CD 4D 41                           call wait_frame
-411A  21 6C 47                           ld hl,fcount
-411D  34                                 inc (hl)
-411E  7E                                 ld a,(hl)
-411F  E6 01                              and 1
-4121  CD 4B 46                           call snow_half
-4124  3A 6C 47                           ld a,(fcount)
-4127  E6 03                              and 3
-4129  FE 01                              cp 1
-412B  CC 60 45                           call z,lights_tick
-412E  3A 6C 47                           ld a,(fcount)
-4131  E6 07                              and 7
-4133  FE 03                              cp 3
-4135  CC 17 47                           call z,text_colours
-4138  3A 6C 47                           ld a,(fcount)
-413B  E6 1F                              and 31
-413D  FE 07                              cp 7
-413F  CC B7 45                           call z,star_twinkle
-4142  C3 17 41                           jp mainloop
+40AE  3A F9 46                           ld a,(chroma)       ; mono: make the line buffers inverse video
+40B1  B7                                 or a                ; (white on black).  Chroma: keep 0x00 and
+40B2  CC 69 41                           call z,lbuf_inverse ; take the colours from the attribute file
+40B5  CD 3D 41                           call sync_frame     ; switch at the start of the top margin
+40B8  DD 21 CC 4A                        ld ix,hr_drv        ; ROM NMI code does JP (IX) after the margin
+40BC  3A F9 46                           ld a,(chroma)
+40BF  B7                                 or a
+40C0  28 0A                              jr z,st_noc2
+40C2  CD B6 42                           call attr_init
+40C5  3E 31                              ld a,0x30+PAPER     ; colour on, attribute-file mode, border colour
+40C7  01 EF 7F                           ld bc,0x7FEF
+40CA  ED 79                              out (c),a
+40CC  3E B6                              ld a,0xB6           ; OR
+40CE  CD A7 41                           call set_op
+40D1  21 1C 47                           ld hl,txt_merry     ; "Merry"
+40D4  11 54 01                           ld de,MERRY_Y*256+MERRY_X
+40D7  01 0C 1F                           ld bc,MERRY_H*256+MERRY_W
+40DA  CD B1 41                           call blit
+40DD  21 90 48                           ld hl,txt_xmas      ; "Christmas"
+40E0  11 39 A9                           ld de,XMAS_Y*256+XMAS_X
+40E3  01 12 16                           ld bc,XMAS_H*256+XMAS_W
+40E6  CD B1 41                           call blit
+40E9  CD 05 43                           call draw_trunk
+40EC  21 1C 4A                           ld hl,spr_star
+40EF  11 78 21                           ld de,STAR_Y*256+STAR_X
+40F2  01 02 0C                           ld bc,STAR_H*256+STAR_W
+40F5  CD B1 41                           call blit
+40F8  11 78 21                           ld de,STAR_Y*256+STAR_X
+40FB  01 0A 0C                           ld bc,STAR_H*256+STAR_W/8*8+8
+40FE  3E 1E                              ld a,ATTR_STAR
+4100  CD 8C 42                           call attr_box
+4103  CD 35 43                           call draw_spiral
+4106  CD 6A 44                           call draw_baubles
+4109  CD B5 44                           call init_lights
+410C  CD 6C 45                           call init_snow
+410F  CD 45 41                           call wait_frame
+4112  21 FA 46                           ld hl,fcount
+4115  34                                 inc (hl)
+4116  7E                                 ld a,(hl)
+4117  E6 01                              and 1
+4119  CD DF 45                           call snow_half
+411C  3A FA 46                           ld a,(fcount)
+411F  E6 03                              and 3
+4121  FE 01                              cp 1
+4123  CC F4 44                           call z,lights_tick
+4126  3A FA 46                           ld a,(fcount)
+4129  E6 07                              and 7
+412B  FE 03                              cp 3
+412D  CC AB 46                           call z,text_colours
+4130  3A FA 46                           ld a,(fcount)
+4133  E6 1F                              and 31
+4135  FE 07                              cp 7
+4137  CC 4B 45                           call z,star_twinkle
+413A  C3 0F 41                           jp mainloop
+413D  21 34 40                           ld hl,FRAMES
+4140  7E                                 ld a,(hl)
+4141  BE                       sf_1:     cp (hl)
+4142  28 FD                              jr z,sf_1
+4144  C9                                 ret
 4145  21 34 40                           ld hl,FRAMES
-4148  7E                                 ld a,(hl)
-4149  BE                       sf_1:     cp (hl)
-414A  28 FD                              jr z,sf_1
-414C  C9                                 ret
-414D  21 34 40                           ld hl,FRAMES
-4150  3A 6D 47                           ld a,(lastf)
-4153  BE                       wf_1:     cp (hl)
-4154  28 FD                              jr z,wf_1
-4156  7E                                 ld a,(hl)
-4157  32 6D 47                           ld (lastf),a
-415A  C9                                 ret
-415B  06 06                              ld b,6              ; delay sets the left edge of the screen
-415D  10 FE                    hrw_w:    djnz hrw_w
-415F  21 00 00                           ld hl,0             ; fine tuning
-4162  00                                 nop
-4163  05                                 dec b               ; Z flag = 0
-4164  2A 68 47                           ld hl,(hbufp)
-4167  11 20 00                           ld de,32
-416A  06 C0                              ld b,192
-416C  7C                       hrw_l:    ld a,h
-416D  ED 47                              ld i,a
-416F  7D                                 ld a,l
-4170  CD C8 C1                           call lbuf_wrx+0x8000
-4173  19                                 add hl,de
-4174  05                                 dec b
-4175  C2 6C 41                           jp nz,hrw_l
-4178  DD 21 BE 41              hr_post:  ld ix,vhook         ; after the bottom margin go to vhook
-417C  3A 28 40                           ld a,(MARGIN)
-417F  4F                                 ld c,a
-4180  A7                                 and a               ; NZ
-4181  C3 9B 02                           jp 0x029B           ; ROM: start bottom margin NMIs, pop regs, RET
-4184  01 00 00                           ld bc,0             ; fine tuning (Chroma 81 version)
-4187  01 00 00                           ld bc,0
-418A  01 00 00                           ld bc,0
-418D  00                                 nop
-418E  2A 68 47                           ld hl,(hbufp)
-4191  ED 73 6A 47                        ld (save_sp),sp
-4195  31 B6 4E                           ld sp,hr_stack
-4198  DD 21 3E CB                        ld ix,ls00+0x8000
-419C  C9                                 ret                 ; -> hrgra ...
-419D  11 20 00                 hrgra:    ld de,32            ; 60 T-states + line = 207
-41A0  11 20 00                           ld de,32
-41A3  00                                 nop
-41A4  7C                                 ld a,h
-41A5  ED 47                              ld i,a
-41A7  7D                                 ld a,l
-41A8  19                                 add hl,de
-41A9  DD E9                              jp (ix)
-41AB  DD E1                    hrgrb:    pop ix
-41AD  11 20 00                           ld de,32
-41B0  7C                                 ld a,h
-41B1  ED 47                              ld i,a
-41B3  7D                                 ld a,l
-41B4  19                                 add hl,de
-41B5  DD E9                              jp (ix)
-41B7  ED 7B 6A 47              hr_cpost: ld sp,(save_sp)
-41BB  C3 78 41                           jp hr_post
-41BE  CD 20 02                 vhook:    call 0x0220         ; ROM: FRAMES, keyboard, VSYNC, top margin
-41C1  DD 2A 66 47                        ld ix,(hvec)
-41C5  C3 A4 02                           jp 0x02A4           ; ROM: pop registers and return
-41C8  ED 4F                    lbuf_wrx: ld r,a
-41CA  80 80 80 80 80 80 80 80            ds 32,0x80
-41EA  C0                                 ret nz
-41EB  7A                                 ld a,d
-41EC  0F                                 rrca
-41ED  0F                                 rrca
-41EE  0F                                 rrca
-41EF  6F                                 ld l,a
-41F0  E6 1F                              and 0x1F
-41F2  C6 60                              add a,HBUF/256
-41F4  67                                 ld h,a
-41F5  7D                                 ld a,l
-41F6  E6 E0                              and 0xE0
-41F8  6F                                 ld l,a
-41F9  7B                                 ld a,e
-41FA  0F                                 rrca
-41FB  0F                                 rrca
-41FC  0F                                 rrca
-41FD  E6 1F                              and 0x1F
-41FF  B5                                 or l
-4200  6F                                 ld l,a
-4201  C9                                 ret
-4202  7A                       plot:     ld a,d
-4203  FE C0                              cp 192
-4205  D0                                 ret nc
-4206  CD EB 41                           call scr_addr
-4209  7B                                 ld a,e
-420A  E6 07                              and 7
-420C  4F                                 ld c,a
-420D  06 52                              ld b,masktab/256
-420F  0A                                 ld a,(bc)
-4210  B6                       plot_op:  or (hl)
-4211  77                                 ld (hl),a
-4212  C9                                 ret
-4213  32 10 42                 set_op:   ld (plot_op),a
-4216  32 6E 42                           ld (bl_op1),a
-4219  32 90 42                           ld (bl_op2),a
-421C  C9                                 ret
-421D  22 76 47                 blit:     ld (bl_src),hl
-4220  79                                 ld a,c
-4221  32 78 47                           ld (bl_w),a
-4224  7B                                 ld a,e
-4225  E6 07                              and 7
-4227  32 79 47                           ld (bl_sh),a
-422A  C5                       bl_row:   push bc
-422B  D5                                 push de
-422C  7A                                 ld a,d
-422D  FE C0                              cp 192
-422F  30 67                              jr nc,bl_skip
-4231  CD EB 41                           call scr_addr
-4234  7B                                 ld a,e
-4235  0F                                 rrca
-4236  0F                                 rrca
-4237  0F                                 rrca
-4238  E6 1F                              and 0x1F
-423A  32 7A 47                           ld (bl_col),a
-423D  ED 5B 76 47                        ld de,(bl_src)
-4241  3A 78 47                           ld a,(bl_w)
-4244  47                                 ld b,a
-4245  AF                                 xor a
-4246  32 7B 47                           ld (bl_cy),a
-4249  C5                       bl_byte:  push bc
-424A  1A                                 ld a,(de)
-424B  13                                 inc de
-424C  D5                                 push de
-424D  57                                 ld d,a
-424E  1E 00                              ld e,0
-4250  3A 79 47                           ld a,(bl_sh)
-4253  B7                                 or a
-4254  28 07                              jr z,bl_ns
-4256  47                                 ld b,a
-4257  CB 3A                    bl_s1:    srl d
-4259  CB 1B                              rr e
-425B  10 FA                              djnz bl_s1
-425D  3A 7B 47                 bl_ns:    ld a,(bl_cy)
-4260  B2                                 or d
-4261  4F                                 ld c,a
-4262  7B                                 ld a,e
-4263  32 7B 47                           ld (bl_cy),a
-4266  3A 7A 47                           ld a,(bl_col)
-4269  FE 20                              cp 32
-426B  30 03                              jr nc,bl_nw
-426D  79                                 ld a,c
-426E  B6                       bl_op1:   or (hl)
-426F  77                                 ld (hl),a
-4270  23                       bl_nw:    inc hl
-4271  3A 7A 47                           ld a,(bl_col)
-4274  3C                                 inc a
-4275  32 7A 47                           ld (bl_col),a
-4278  D1                                 pop de
-4279  C1                                 pop bc
-427A  10 CD                              djnz bl_byte
-427C  ED 53 76 47                        ld (bl_src),de
-4280  3A 79 47                           ld a,(bl_sh)
-4283  B7                                 or a
-4284  28 0C                              jr z,bl_next
-4286  3A 7A 47                           ld a,(bl_col)
-4289  FE 20                              cp 32
-428B  30 05                              jr nc,bl_next
-428D  3A 7B 47                           ld a,(bl_cy)
-4290  B6                       bl_op2:   or (hl)
-4291  77                                 ld (hl),a
-4292  D1                       bl_next:  pop de
-4293  C1                                 pop bc
-4294  14                                 inc d
-4295  10 93                              djnz bl_row
-4297  C9                                 ret
-4298  2A 76 47                 bl_skip:  ld hl,(bl_src)
-429B  3A 78 47                           ld a,(bl_w)
-429E  85                                 add a,l
-429F  6F                                 ld l,a
-42A0  30 01                              jr nc,bl_sk1
-42A2  24                                 inc h
-42A3  22 76 47                 bl_sk1:   ld (bl_src),hl
-42A6  18 EA                              jr bl_next
-42A8  D5                       attr_ptr: push de
-42A9  7A                                 ld a,d
-42AA  0F                                 rrca
-42AB  0F                                 rrca
-42AC  0F                                 rrca
-42AD  E6 1F                              and 0x1F
-42AF  87                                 add a,a
-42B0  6F                                 ld l,a
-42B1  26 00                              ld h,0
-42B3  11 86 4E                           ld de,attrrow
-42B6  19                                 add hl,de
-42B7  7E                                 ld a,(hl)
-42B8  23                                 inc hl
-42B9  66                                 ld h,(hl)
-42BA  6F                                 ld l,a
-42BB  D1                                 pop de
-42BC  7B                                 ld a,e
-42BD  0F                                 rrca
-42BE  0F                                 rrca
-42BF  0F                                 rrca
-42C0  E6 1F                              and 0x1F
-42C2  85                                 add a,l
-42C3  6F                                 ld l,a
-42C4  D0                                 ret nc
-42C5  24                                 inc h
-42C6  C9                                 ret
-42C7  E5                       set_attr: push hl
-42C8  C5                                 push bc
-42C9  4F                                 ld c,a
-42CA  3A 65 47                           ld a,(chroma)
-42CD  B7                                 or a
-42CE  28 09                              jr z,sa_x
-42D0  7A                                 ld a,d
-42D1  FE C0                              cp 192
-42D3  30 04                              jr nc,sa_x
-42D5  CD A8 42                           call attr_ptr
-42D8  71                                 ld (hl),c
-42D9  79                       sa_x:     ld a,c
-42DA  C1                                 pop bc
-42DB  E1                                 pop hl
-42DC  C9                                 ret
-42DD  E5                                 push hl
-42DE  C5                                 push bc
-42DF  4F                                 ld c,a
-42E0  3A 65 47                           ld a,(chroma)
-42E3  B7                                 or a
-42E4  28 0E                              jr z,sai_x
-42E6  7A                                 ld a,d
-42E7  FE C0                              cp 192
-42E9  30 09                              jr nc,sai_x
-42EB  CD A8 42                           call attr_ptr
-42EE  7E                                 ld a,(hl)
-42EF  FE 1F                              cp ATTR_BG
-42F1  20 01                              jr nz,sai_x
-42F3  71                                 ld (hl),c
-42F4  79                       sai_x:    ld a,c
-42F5  C1                                 pop bc
-42F6  E1                                 pop hl
-42F7  C9                                 ret
-42F8  32 7C 47                 attr_box: ld (ab_col),a
-42FB  3A 65 47                           ld a,(chroma)
-42FE  B7                                 or a
-42FF  C8                                 ret z
-4300  C5                       ab_row:   push bc
-4301  D5                                 push de
-4302  3A 7C 47                 ab_cell:  ld a,(ab_col)
-4305  CD C7 42                           call set_attr
-4308  7B                                 ld a,e
-4309  C6 08                              add a,8
-430B  5F                                 ld e,a
-430C  79                                 ld a,c
-430D  D6 08                              sub 8
-430F  4F                                 ld c,a
-4310  28 02                              jr z,ab_r2
-4312  30 EE                              jr nc,ab_cell
-4314  D1                       ab_r2:    pop de
-4315  C1                                 pop bc
-4316  7A                                 ld a,d
-4317  C6 08                              add a,8
-4319  57                                 ld d,a
-431A  78                                 ld a,b
-431B  D6 08                              sub 8
-431D  47                                 ld b,a
-431E  C8                                 ret z
-431F  D8                                 ret c
-4320  18 DE                              jr ab_row
-4322  21 86 4E                           ld hl,attrrow
-4325  06 18                              ld b,24
-4327  C5                       ai_r:     push bc
-4328  5E                                 ld e,(hl)
-4329  23                                 inc hl
-432A  56                                 ld d,(hl)
-432B  23                                 inc hl
-432C  06 20                              ld b,32
-432E  3E 1F                    ai_c:     ld a,ATTR_BG
-4330  12                                 ld (de),a
-4331  13                                 inc de
-4332  10 FA                              djnz ai_c
-4334  C1                                 pop bc
-4335  10 F0                              djnz ai_r
-4337  C9                                 ret
-4338  21 00 00                 umul:     ld hl,0
-433B  16 00                              ld d,0
-433D  78                                 ld a,b
-433E  06 08                              ld b,8
-4340  29                       um_1:     add hl,hl
-4341  17                                 rla
-4342  30 01                              jr nc,um_2
-4344  19                                 add hl,de
-4345  10 F9                    um_2:     djnz um_1
-4347  C9                                 ret
-4348  5F                       smul:     ld e,a
-4349  CB 7F                              bit 7,a
-434B  28 EB                              jr z,umul
-434D  ED 44                              neg
-434F  5F                                 ld e,a
-4350  CD 38 43                           call umul
-4353  AF                                 xor a
-4354  95                                 sub l
-4355  6F                                 ld l,a
-4356  9F                                 sbc a,a
-4357  94                                 sub h
-4358  67                                 ld h,a
-4359  C9                                 ret
-435A  E5                       rand:     push hl
-435B  2A 70 47                           ld hl,(seed)
-435E  7C                                 ld a,h
-435F  1F                                 rra
-4360  7D                                 ld a,l
-4361  1F                                 rra
-4362  AC                                 xor h
-4363  67                                 ld h,a
-4364  7D                                 ld a,l
-4365  1F                                 rra
-4366  7C                                 ld a,h
-4367  1F                                 rra
-4368  AD                                 xor l
+4148  3A FB 46                           ld a,(lastf)
+414B  BE                       wf_1:     cp (hl)
+414C  28 FD                              jr z,wf_1
+414E  7E                                 ld a,(hl)
+414F  32 FB 46                           ld (lastf),a
+4152  C9                                 ret
+4153  3A 28 40                 hr_end:   ld a,(MARGIN)       ; bottom margin line count for the ROM
+4156  4F                                 ld c,a
+4157  DD 21 5F 41                        ld ix,vhook
+415B  B7                                 or a                ; NZ: ROM takes its SLOW-mode path
+415C  C3 9B 02                           jp 0x029B           ; ROM: arm NMIs, restore registers, return
+415F  CD 20 02                 vhook:    call 0x0220         ; ROM: FRAMES, keyboard, VSYNC, top margin
+4162  DD 21 CC 4A                        ld ix,hr_drv
+4166  C3 A4 02                           jp 0x02A4           ; ROM: restore registers, return
+4169  21 D4 4F                           ld hl,lbufadr
+416C  06 18                              ld b,24
+416E  5E                       li_1:     ld e,(hl)
+416F  23                                 inc hl
+4170  56                                 ld d,(hl)
+4171  23                                 inc hl
+4172  C5                                 push bc
+4173  06 20                              ld b,32
+4175  3E 80                    li_2:     ld a,0x80
+4177  12                                 ld (de),a
+4178  13                                 inc de
+4179  10 FA                              djnz li_2
+417B  C1                                 pop bc
+417C  10 F0                              djnz li_1
+417E  C9                                 ret
+417F  7A                                 ld a,d
+4180  0F                                 rrca
+4181  0F                                 rrca
+4182  0F                                 rrca
+4183  6F                                 ld l,a
+4184  E6 1F                              and 0x1F
+4186  C6 60                              add a,HBUF/256
+4188  67                                 ld h,a
+4189  7D                                 ld a,l
+418A  E6 E0                              and 0xE0
+418C  6F                                 ld l,a
+418D  7B                                 ld a,e
+418E  0F                                 rrca
+418F  0F                                 rrca
+4190  0F                                 rrca
+4191  E6 1F                              and 0x1F
+4193  B5                                 or l
+4194  6F                                 ld l,a
+4195  C9                                 ret
+4196  7A                       plot:     ld a,d
+4197  FE C0                              cp 192
+4199  D0                                 ret nc
+419A  CD 7F 41                           call scr_addr
+419D  7B                                 ld a,e
+419E  E6 07                              and 7
+41A0  4F                                 ld c,a
+41A1  06 52                              ld b,masktab/256
+41A3  0A                                 ld a,(bc)
+41A4  B6                       plot_op:  or (hl)
+41A5  77                                 ld (hl),a
+41A6  C9                                 ret
+41A7  32 A4 41                 set_op:   ld (plot_op),a
+41AA  32 02 42                           ld (bl_op1),a
+41AD  32 24 42                           ld (bl_op2),a
+41B0  C9                                 ret
+41B1  22 04 47                 blit:     ld (bl_src),hl
+41B4  79                                 ld a,c
+41B5  32 06 47                           ld (bl_w),a
+41B8  7B                                 ld a,e
+41B9  E6 07                              and 7
+41BB  32 07 47                           ld (bl_sh),a
+41BE  C5                       bl_row:   push bc
+41BF  D5                                 push de
+41C0  7A                                 ld a,d
+41C1  FE C0                              cp 192
+41C3  30 67                              jr nc,bl_skip
+41C5  CD 7F 41                           call scr_addr
+41C8  7B                                 ld a,e
+41C9  0F                                 rrca
+41CA  0F                                 rrca
+41CB  0F                                 rrca
+41CC  E6 1F                              and 0x1F
+41CE  32 08 47                           ld (bl_col),a
+41D1  ED 5B 04 47                        ld de,(bl_src)
+41D5  3A 06 47                           ld a,(bl_w)
+41D8  47                                 ld b,a
+41D9  AF                                 xor a
+41DA  32 09 47                           ld (bl_cy),a
+41DD  C5                       bl_byte:  push bc
+41DE  1A                                 ld a,(de)
+41DF  13                                 inc de
+41E0  D5                                 push de
+41E1  57                                 ld d,a
+41E2  1E 00                              ld e,0
+41E4  3A 07 47                           ld a,(bl_sh)
+41E7  B7                                 or a
+41E8  28 07                              jr z,bl_ns
+41EA  47                                 ld b,a
+41EB  CB 3A                    bl_s1:    srl d
+41ED  CB 1B                              rr e
+41EF  10 FA                              djnz bl_s1
+41F1  3A 09 47                 bl_ns:    ld a,(bl_cy)
+41F4  B2                                 or d
+41F5  4F                                 ld c,a
+41F6  7B                                 ld a,e
+41F7  32 09 47                           ld (bl_cy),a
+41FA  3A 08 47                           ld a,(bl_col)
+41FD  FE 20                              cp 32
+41FF  30 03                              jr nc,bl_nw
+4201  79                                 ld a,c
+4202  B6                       bl_op1:   or (hl)
+4203  77                                 ld (hl),a
+4204  23                       bl_nw:    inc hl
+4205  3A 08 47                           ld a,(bl_col)
+4208  3C                                 inc a
+4209  32 08 47                           ld (bl_col),a
+420C  D1                                 pop de
+420D  C1                                 pop bc
+420E  10 CD                              djnz bl_byte
+4210  ED 53 04 47                        ld (bl_src),de
+4214  3A 07 47                           ld a,(bl_sh)
+4217  B7                                 or a
+4218  28 0C                              jr z,bl_next
+421A  3A 08 47                           ld a,(bl_col)
+421D  FE 20                              cp 32
+421F  30 05                              jr nc,bl_next
+4221  3A 09 47                           ld a,(bl_cy)
+4224  B6                       bl_op2:   or (hl)
+4225  77                                 ld (hl),a
+4226  D1                       bl_next:  pop de
+4227  C1                                 pop bc
+4228  14                                 inc d
+4229  10 93                              djnz bl_row
+422B  C9                                 ret
+422C  2A 04 47                 bl_skip:  ld hl,(bl_src)
+422F  3A 06 47                           ld a,(bl_w)
+4232  85                                 add a,l
+4233  6F                                 ld l,a
+4234  30 01                              jr nc,bl_sk1
+4236  24                                 inc h
+4237  22 04 47                 bl_sk1:   ld (bl_src),hl
+423A  18 EA                              jr bl_next
+423C  D5                       attr_ptr: push de
+423D  7A                                 ld a,d
+423E  0F                                 rrca
+423F  0F                                 rrca
+4240  0F                                 rrca
+4241  E6 1F                              and 0x1F
+4243  87                                 add a,a
+4244  6F                                 ld l,a
+4245  26 00                              ld h,0
+4247  11 04 50                           ld de,attrrow
+424A  19                                 add hl,de
+424B  7E                                 ld a,(hl)
+424C  23                                 inc hl
+424D  66                                 ld h,(hl)
+424E  6F                                 ld l,a
+424F  D1                                 pop de
+4250  7B                                 ld a,e
+4251  0F                                 rrca
+4252  0F                                 rrca
+4253  0F                                 rrca
+4254  E6 1F                              and 0x1F
+4256  85                                 add a,l
+4257  6F                                 ld l,a
+4258  D0                                 ret nc
+4259  24                                 inc h
+425A  C9                                 ret
+425B  E5                       set_attr: push hl
+425C  C5                                 push bc
+425D  4F                                 ld c,a
+425E  3A F9 46                           ld a,(chroma)
+4261  B7                                 or a
+4262  28 09                              jr z,sa_x
+4264  7A                                 ld a,d
+4265  FE C0                              cp 192
+4267  30 04                              jr nc,sa_x
+4269  CD 3C 42                           call attr_ptr
+426C  71                                 ld (hl),c
+426D  79                       sa_x:     ld a,c
+426E  C1                                 pop bc
+426F  E1                                 pop hl
+4270  C9                                 ret
+4271  E5                                 push hl
+4272  C5                                 push bc
+4273  4F                                 ld c,a
+4274  3A F9 46                           ld a,(chroma)
+4277  B7                                 or a
+4278  28 0E                              jr z,sai_x
+427A  7A                                 ld a,d
+427B  FE C0                              cp 192
+427D  30 09                              jr nc,sai_x
+427F  CD 3C 42                           call attr_ptr
+4282  7E                                 ld a,(hl)
+4283  FE 1F                              cp ATTR_BG
+4285  20 01                              jr nz,sai_x
+4287  71                                 ld (hl),c
+4288  79                       sai_x:    ld a,c
+4289  C1                                 pop bc
+428A  E1                                 pop hl
+428B  C9                                 ret
+428C  32 0A 47                 attr_box: ld (ab_col),a
+428F  3A F9 46                           ld a,(chroma)
+4292  B7                                 or a
+4293  C8                                 ret z
+4294  C5                       ab_row:   push bc
+4295  D5                                 push de
+4296  3A 0A 47                 ab_cell:  ld a,(ab_col)
+4299  CD 5B 42                           call set_attr
+429C  7B                                 ld a,e
+429D  C6 08                              add a,8
+429F  5F                                 ld e,a
+42A0  79                                 ld a,c
+42A1  D6 08                              sub 8
+42A3  4F                                 ld c,a
+42A4  28 02                              jr z,ab_r2
+42A6  30 EE                              jr nc,ab_cell
+42A8  D1                       ab_r2:    pop de
+42A9  C1                                 pop bc
+42AA  7A                                 ld a,d
+42AB  C6 08                              add a,8
+42AD  57                                 ld d,a
+42AE  78                                 ld a,b
+42AF  D6 08                              sub 8
+42B1  47                                 ld b,a
+42B2  C8                                 ret z
+42B3  D8                                 ret c
+42B4  18 DE                              jr ab_row
+42B6  21 04 50                           ld hl,attrrow
+42B9  06 18                              ld b,24
+42BB  C5                       ai_r:     push bc
+42BC  5E                                 ld e,(hl)
+42BD  23                                 inc hl
+42BE  56                                 ld d,(hl)
+42BF  23                                 inc hl
+42C0  06 20                              ld b,32
+42C2  3E 1F                    ai_c:     ld a,ATTR_BG
+42C4  12                                 ld (de),a
+42C5  13                                 inc de
+42C6  10 FA                              djnz ai_c
+42C8  C1                                 pop bc
+42C9  10 F0                              djnz ai_r
+42CB  C9                                 ret
+42CC  21 00 00                 umul:     ld hl,0
+42CF  16 00                              ld d,0
+42D1  78                                 ld a,b
+42D2  06 08                              ld b,8
+42D4  29                       um_1:     add hl,hl
+42D5  17                                 rla
+42D6  30 01                              jr nc,um_2
+42D8  19                                 add hl,de
+42D9  10 F9                    um_2:     djnz um_1
+42DB  C9                                 ret
+42DC  5F                       smul:     ld e,a
+42DD  CB 7F                              bit 7,a
+42DF  28 EB                              jr z,umul
+42E1  ED 44                              neg
+42E3  5F                                 ld e,a
+42E4  CD CC 42                           call umul
+42E7  AF                                 xor a
+42E8  95                                 sub l
+42E9  6F                                 ld l,a
+42EA  9F                                 sbc a,a
+42EB  94                                 sub h
+42EC  67                                 ld h,a
+42ED  C9                                 ret
+42EE  E5                       rand:     push hl
+42EF  2A FE 46                           ld hl,(seed)
+42F2  7C                                 ld a,h
+42F3  1F                                 rra
+42F4  7D                                 ld a,l
+42F5  1F                                 rra
+42F6  AC                                 xor h
+42F7  67                                 ld h,a
+42F8  7D                                 ld a,l
+42F9  1F                                 rra
+42FA  7C                                 ld a,h
+42FB  1F                                 rra
+42FC  AD                                 xor l
+42FD  6F                                 ld l,a
+42FE  AC                                 xor h
+42FF  67                                 ld h,a
+4300  22 FE 46                           ld (seed),hl
+4303  E1                                 pop hl
+4304  C9                                 ret
+4305  16 29                              ld d,POLE_TOP
+4307  D5                       dt_1:     push de
+4308  1E 7F                              ld e,CX-1
+430A  CD 96 41                           call plot
+430D  1E 80                              ld e,CX
+430F  CD 96 41                           call plot
+4312  3E 16                              ld a,ATTR_TRUNK
+4314  CD 5B 42                           call set_attr
+4317  D1                                 pop de
+4318  14                                 inc d
+4319  7A                                 ld a,d
+431A  FE 9E                              cp TUB_Y
+431C  38 E9                              jr c,dt_1
+431E  21 5E 4A                           ld hl,spr_tub
+4321  11 74 9E                           ld de,TUB_Y*256+TUB_X
+4324  01 03 09                           ld bc,TUB_H*256+TUB_W
+4327  CD B1 41                           call blit
+432A  11 74 9E                           ld de,TUB_Y*256+TUB_X
+432D  01 18 09                           ld bc,TUB_H*256+TUB_W*8
+4330  3E 1A                              ld a,ATTR_TUB
+4332  C3 8C 42                           jp attr_box
+4335  21 00 40                           ld hl,PHASE*256
+4338  22 0B 47                           ld (sp_th),hl
+433B  21 00 32                           ld hl,YTOP*256
+433E  22 0D 47                           ld (sp_y),hl
+4341  21 00 00                           ld hl,0
+4344  22 0F 47                           ld (sp_r),hl
+4347  21 00 08                           ld hl,NSTEP
+434A  22 11 47                           ld (sp_cnt),hl
+434D  3E 01                              ld a,1
+434F  32 17 47                           ld (sp_m3),a
+4352  AF                                 xor a
+4353  32 18 47                           ld (sp_k),a
+4356  32 1A 47                           ld (nbaub),a
+4359  32 1B 47                           ld (nlight),a
+435C  3A 0C 47                 ds_loop:  ld a,(sp_th+1)      ; angle
+435F  6F                                 ld l,a
+4360  26 51                              ld h,sintab/256
+4362  7E                                 ld a,(hl)
+4363  32 13 47                           ld (sp_s),a
+4366  7D                                 ld a,l
+4367  C6 40                              add a,64
 4369  6F                                 ld l,a
-436A  AC                                 xor h
-436B  67                                 ld h,a
-436C  22 70 47                           ld (seed),hl
-436F  E1                                 pop hl
-4370  C9                                 ret
-4371  16 29                              ld d,POLE_TOP
-4373  D5                       dt_1:     push de
-4374  1E 7F                              ld e,CX-1
-4376  CD 02 42                           call plot
-4379  1E 80                              ld e,CX
-437B  CD 02 42                           call plot
-437E  3E 16                              ld a,ATTR_TRUNK
-4380  CD C7 42                           call set_attr
-4383  D1                                 pop de
-4384  14                                 inc d
-4385  7A                                 ld a,d
-4386  FE 9E                              cp TUB_Y
-4388  38 E9                              jr c,dt_1
-438A  21 D0 4A                           ld hl,spr_tub
-438D  11 74 9E                           ld de,TUB_Y*256+TUB_X
-4390  01 03 09                           ld bc,TUB_H*256+TUB_W
-4393  CD 1D 42                           call blit
-4396  11 74 9E                           ld de,TUB_Y*256+TUB_X
-4399  01 18 09                           ld bc,TUB_H*256+TUB_W*8
-439C  3E 1A                              ld a,ATTR_TUB
-439E  C3 F8 42                           jp attr_box
-43A1  21 00 40                           ld hl,PHASE*256
-43A4  22 7D 47                           ld (sp_th),hl
-43A7  21 00 32                           ld hl,YTOP*256
-43AA  22 7F 47                           ld (sp_y),hl
-43AD  21 00 00                           ld hl,0
-43B0  22 81 47                           ld (sp_r),hl
-43B3  21 00 08                           ld hl,NSTEP
-43B6  22 83 47                           ld (sp_cnt),hl
-43B9  3E 01                              ld a,1
-43BB  32 89 47                           ld (sp_m3),a
-43BE  AF                                 xor a
-43BF  32 8A 47                           ld (sp_k),a
-43C2  32 8C 47                           ld (nbaub),a
-43C5  32 8D 47                           ld (nlight),a
-43C8  3A 7E 47                 ds_loop:  ld a,(sp_th+1)      ; angle
-43CB  6F                                 ld l,a
-43CC  26 51                              ld h,sintab/256
-43CE  7E                                 ld a,(hl)
-43CF  32 85 47                           ld (sp_s),a
-43D2  7D                                 ld a,l
-43D3  C6 40                              add a,64
-43D5  6F                                 ld l,a
-43D6  7E                                 ld a,(hl)
-43D7  32 86 47                           ld (sp_c),a
-43DA  3A 82 47                           ld a,(sp_r+1)
-43DD  47                                 ld b,a
-43DE  3A 85 47                           ld a,(sp_s)
-43E1  CD 48 43                           call smul
-43E4  29                                 add hl,hl
-43E5  7C                                 ld a,h
-43E6  C6 80                              add a,CX
-43E8  32 87 47                           ld (sp_x),a
-43EB  3A 82 47                           ld a,(sp_r+1)
-43EE  47                                 ld b,a
-43EF  3A 86 47                           ld a,(sp_c)
-43F2  CD 48 43                           call smul
-43F5  7C                                 ld a,h
-43F6  CB 2F                              sra a
-43F8  47                                 ld b,a
-43F9  3A 80 47                           ld a,(sp_y+1)
-43FC  80                                 add a,b
-43FD  32 88 47                           ld (sp_ys),a
-4400  3A 82 47                           ld a,(sp_r+1)       ; nothing at the very tip
-4403  FE 02                              cp 2
-4405  38 43                              jr c,ds_next
-4407  3A 86 47                           ld a,(sp_c)
-440A  CB 7F                              bit 7,a
-440C  20 21                              jr nz,ds_back
-440E  3A 88 47                           ld a,(sp_ys)
-4411  57                                 ld d,a
-4412  3A 87 47                           ld a,(sp_x)
-4415  5F                                 ld e,a
-4416  CD 02 42                           call plot
-4419  1C                                 inc e
-441A  CD 02 42                           call plot
-441D  14                                 inc d
-441E  CD 02 42                           call plot
-4421  1D                                 dec e
-4422  CD 02 42                           call plot
-4425  3E 1C                              ld a,ATTR_FRONT
-4427  CD C7 42                           call set_attr
-442A  CD 79 44                           call ds_mark
-442D  18 1B                              jr ds_next
-442F  3A 89 47                 ds_back:  ld a,(sp_m3)
-4432  3D                                 dec a
-4433  20 12                              jr nz,ds_b1
-4435  3A 88 47                           ld a,(sp_ys)
-4438  57                                 ld d,a
-4439  3A 87 47                           ld a,(sp_x)
-443C  5F                                 ld e,a
-443D  CD 02 42                           call plot
-4440  3E 14                              ld a,ATTR_BACK
-4442  CD DD 42                           call set_attr_if
-4445  3E 03                              ld a,3
-4447  32 89 47                 ds_b1:    ld (sp_m3),a
-444A  2A 7D 47                 ds_next:  ld hl,(sp_th)
-444D  11 C0 00                           ld de,DTH
-4450  19                                 add hl,de
-4451  22 7D 47                           ld (sp_th),hl
-4454  2A 7F 47                           ld hl,(sp_y)
-4457  11 0A 00                           ld de,DY
-445A  19                                 add hl,de
-445B  22 7F 47                           ld (sp_y),hl
-445E  2A 81 47                           ld hl,(sp_r)
-4461  11 09 00                           ld de,DR
-4464  19                                 add hl,de
-4465  22 81 47                           ld (sp_r),hl
-4468  21 8A 47                           ld hl,sp_k
-446B  34                                 inc (hl)
-446C  2A 83 47                           ld hl,(sp_cnt)
-446F  2B                                 dec hl
-4470  22 83 47                           ld (sp_cnt),hl
-4473  7C                                 ld a,h
-4474  B5                                 or l
-4475  C2 C8 43                           jp nz,ds_loop
-4478  C9                                 ret
-4479  3A 8A 47                 ds_mark:  ld a,(sp_k)
-447C  E6 1F                              and MARKSTEP-1
-447E  C0                                 ret nz
-447F  3A 86 47                           ld a,(sp_c)
-4482  FE 28                              cp MARKCOS
-4484  D8                                 ret c
-4485  3A 82 47                           ld a,(sp_r+1)
-4488  FE 0C                              cp MINR
-448A  D8                                 ret c
-448B  21 8B 47                           ld hl,sp_alt
-448E  34                                 inc (hl)
-448F  CB 46                              bit 0,(hl)
-4491  28 25                              jr z,dm_light
-4493  3A 82 47                           ld a,(sp_r+1)
-4496  FE 10                              cp MINRB
-4498  38 1E                              jr c,dm_light
-449A  3A 8C 47                           ld a,(nbaub)
-449D  FE 18                              cp MAXB
-449F  D0                                 ret nc
-44A0  4F                                 ld c,a
-44A1  06 00                              ld b,0
-44A3  3C                                 inc a
-44A4  32 8C 47                           ld (nbaub),a
-44A7  21 00 79                           ld hl,bx
-44AA  09                                 add hl,bc
-44AB  3A 87 47                           ld a,(sp_x)
-44AE  77                                 ld (hl),a
-44AF  21 20 79                           ld hl,by
-44B2  09                                 add hl,bc
-44B3  3A 88 47                           ld a,(sp_ys)
-44B6  77                                 ld (hl),a
-44B7  C9                                 ret
-44B8  3A 8D 47                 dm_light: ld a,(nlight)
-44BB  FE 18                              cp MAXL
-44BD  D0                                 ret nc
-44BE  4F                                 ld c,a
-44BF  06 00                              ld b,0
-44C1  3C                                 inc a
-44C2  32 8D 47                           ld (nlight),a
-44C5  21 40 79                           ld hl,lx
+436A  7E                                 ld a,(hl)
+436B  32 14 47                           ld (sp_c),a
+436E  3A 10 47                           ld a,(sp_r+1)
+4371  47                                 ld b,a
+4372  3A 13 47                           ld a,(sp_s)
+4375  CD DC 42                           call smul
+4378  29                                 add hl,hl
+4379  7C                                 ld a,h
+437A  C6 80                              add a,CX
+437C  32 15 47                           ld (sp_x),a
+437F  3A 10 47                           ld a,(sp_r+1)
+4382  47                                 ld b,a
+4383  3A 14 47                           ld a,(sp_c)
+4386  CD DC 42                           call smul
+4389  7C                                 ld a,h
+438A  CB 2F                              sra a
+438C  47                                 ld b,a
+438D  3A 0E 47                           ld a,(sp_y+1)
+4390  80                                 add a,b
+4391  32 16 47                           ld (sp_ys),a
+4394  3A 10 47                           ld a,(sp_r+1)       ; nothing at the very tip
+4397  FE 02                              cp 2
+4399  38 43                              jr c,ds_next
+439B  3A 14 47                           ld a,(sp_c)
+439E  CB 7F                              bit 7,a
+43A0  20 21                              jr nz,ds_back
+43A2  3A 16 47                           ld a,(sp_ys)
+43A5  57                                 ld d,a
+43A6  3A 15 47                           ld a,(sp_x)
+43A9  5F                                 ld e,a
+43AA  CD 96 41                           call plot
+43AD  1C                                 inc e
+43AE  CD 96 41                           call plot
+43B1  14                                 inc d
+43B2  CD 96 41                           call plot
+43B5  1D                                 dec e
+43B6  CD 96 41                           call plot
+43B9  3E 1C                              ld a,ATTR_FRONT
+43BB  CD 5B 42                           call set_attr
+43BE  CD 0D 44                           call ds_mark
+43C1  18 1B                              jr ds_next
+43C3  3A 17 47                 ds_back:  ld a,(sp_m3)
+43C6  3D                                 dec a
+43C7  20 12                              jr nz,ds_b1
+43C9  3A 16 47                           ld a,(sp_ys)
+43CC  57                                 ld d,a
+43CD  3A 15 47                           ld a,(sp_x)
+43D0  5F                                 ld e,a
+43D1  CD 96 41                           call plot
+43D4  3E 14                              ld a,ATTR_BACK
+43D6  CD 71 42                           call set_attr_if
+43D9  3E 03                              ld a,3
+43DB  32 17 47                 ds_b1:    ld (sp_m3),a
+43DE  2A 0B 47                 ds_next:  ld hl,(sp_th)
+43E1  11 C0 00                           ld de,DTH
+43E4  19                                 add hl,de
+43E5  22 0B 47                           ld (sp_th),hl
+43E8  2A 0D 47                           ld hl,(sp_y)
+43EB  11 0A 00                           ld de,DY
+43EE  19                                 add hl,de
+43EF  22 0D 47                           ld (sp_y),hl
+43F2  2A 0F 47                           ld hl,(sp_r)
+43F5  11 09 00                           ld de,DR
+43F8  19                                 add hl,de
+43F9  22 0F 47                           ld (sp_r),hl
+43FC  21 18 47                           ld hl,sp_k
+43FF  34                                 inc (hl)
+4400  2A 11 47                           ld hl,(sp_cnt)
+4403  2B                                 dec hl
+4404  22 11 47                           ld (sp_cnt),hl
+4407  7C                                 ld a,h
+4408  B5                                 or l
+4409  C2 5C 43                           jp nz,ds_loop
+440C  C9                                 ret
+440D  3A 18 47                 ds_mark:  ld a,(sp_k)
+4410  E6 1F                              and MARKSTEP-1
+4412  C0                                 ret nz
+4413  3A 14 47                           ld a,(sp_c)
+4416  FE 28                              cp MARKCOS
+4418  D8                                 ret c
+4419  3A 10 47                           ld a,(sp_r+1)
+441C  FE 0C                              cp MINR
+441E  D8                                 ret c
+441F  21 19 47                           ld hl,sp_alt
+4422  34                                 inc (hl)
+4423  CB 46                              bit 0,(hl)
+4425  28 25                              jr z,dm_light
+4427  3A 10 47                           ld a,(sp_r+1)
+442A  FE 10                              cp MINRB
+442C  38 1E                              jr c,dm_light
+442E  3A 1A 47                           ld a,(nbaub)
+4431  FE 18                              cp MAXB
+4433  D0                                 ret nc
+4434  4F                                 ld c,a
+4435  06 00                              ld b,0
+4437  3C                                 inc a
+4438  32 1A 47                           ld (nbaub),a
+443B  21 00 79                           ld hl,bx
+443E  09                                 add hl,bc
+443F  3A 15 47                           ld a,(sp_x)
+4442  77                                 ld (hl),a
+4443  21 20 79                           ld hl,by
+4446  09                                 add hl,bc
+4447  3A 16 47                           ld a,(sp_ys)
+444A  77                                 ld (hl),a
+444B  C9                                 ret
+444C  3A 1B 47                 dm_light: ld a,(nlight)
+444F  FE 18                              cp MAXL
+4451  D0                                 ret nc
+4452  4F                                 ld c,a
+4453  06 00                              ld b,0
+4455  3C                                 inc a
+4456  32 1B 47                           ld (nlight),a
+4459  21 40 79                           ld hl,lx
+445C  09                                 add hl,bc
+445D  3A 15 47                           ld a,(sp_x)
+4460  77                                 ld (hl),a
+4461  21 60 79                           ld hl,ly
+4464  09                                 add hl,bc
+4465  3A 16 47                           ld a,(sp_ys)
+4468  77                                 ld (hl),a
+4469  C9                                 ret
+446A  3A 1A 47                           ld a,(nbaub)
+446D  B7                                 or a
+446E  C8                                 ret z
+446F  47                                 ld b,a
+4470  0E 00                              ld c,0
+4472  C5                       db_1:     push bc
+4473  06 00                              ld b,0
+4475  21 00 79                           ld hl,bx
+4478  09                                 add hl,bc
+4479  7E                                 ld a,(hl)
+447A  D6 03                              sub 3
+447C  5F                                 ld e,a
+447D  21 20 79                           ld hl,by
+4480  09                                 add hl,bc
+4481  7E                                 ld a,(hl)
+4482  C6 02                              add a,2
+4484  57                                 ld d,a
+4485  D5                                 push de
+4486  21 79 4A                           ld hl,spr_baub
+4489  01 01 09                           ld bc,BAUB_H*256+1
+448C  CD B1 41                           call blit
+448F  D1                                 pop de
+4490  C1                                 pop bc
+4491  C5                                 push bc
+4492  79                                 ld a,c
+4493  E6 03                              and 3
+4495  6F                                 ld l,a
+4496  26 00                              ld h,0
+4498  D5                                 push de
+4499  11 90 4A                           ld de,baubcol
+449C  19                                 add hl,de
+449D  D1                                 pop de
+449E  7E                                 ld a,(hl)           ; colour the cells under the ball
+449F  14                                 inc d               ; D = sprite top + 5 (middle of the ball)
+44A0  14                                 inc d
+44A1  14                                 inc d
+44A2  14                                 inc d
+44A3  14                                 inc d
+44A4  1C                                 inc e               ; E = left edge of the ball
+44A5  CD 5B 42                           call set_attr
+44A8  1C                                 inc e               ; right edge
+44A9  1C                                 inc e
+44AA  1C                                 inc e
+44AB  1C                                 inc e
+44AC  1C                                 inc e
+44AD  CD 5B 42                           call set_attr
+44B0  C1                                 pop bc
+44B1  0C                                 inc c
+44B2  10 BE                              djnz db_1
+44B4  C9                                 ret
+44B5  3E AE                              ld a,0xAE           ; XOR from now on
+44B7  CD A7 41                           call set_op
+44BA  3A 1B 47                           ld a,(nlight)
+44BD  B7                                 or a
+44BE  C8                                 ret z
+44BF  47                                 ld b,a
+44C0  0E 00                              ld c,0
+44C2  C5                       il_1:     push bc
+44C3  06 00                              ld b,0
+44C5  21 80 79                           ld hl,ltim
 44C8  09                                 add hl,bc
-44C9  3A 87 47                           ld a,(sp_x)
-44CC  77                                 ld (hl),a
-44CD  21 60 79                           ld hl,ly
-44D0  09                                 add hl,bc
-44D1  3A 88 47                           ld a,(sp_ys)
-44D4  77                                 ld (hl),a
-44D5  C9                                 ret
-44D6  3A 8C 47                           ld a,(nbaub)
-44D9  B7                                 or a
-44DA  C8                                 ret z
-44DB  47                                 ld b,a
-44DC  0E 00                              ld c,0
-44DE  C5                       db_1:     push bc
-44DF  06 00                              ld b,0
-44E1  21 00 79                           ld hl,bx
-44E4  09                                 add hl,bc
-44E5  7E                                 ld a,(hl)
-44E6  D6 03                              sub 3
-44E8  5F                                 ld e,a
-44E9  21 20 79                           ld hl,by
-44EC  09                                 add hl,bc
-44ED  7E                                 ld a,(hl)
-44EE  C6 02                              add a,2
-44F0  57                                 ld d,a
-44F1  D5                                 push de
-44F2  21 EB 4A                           ld hl,spr_baub
-44F5  01 01 09                           ld bc,BAUB_H*256+1
-44F8  CD 1D 42                           call blit
-44FB  D1                                 pop de
-44FC  C1                                 pop bc
-44FD  C5                                 push bc
-44FE  79                                 ld a,c
-44FF  E6 03                              and 3
-4501  6F                                 ld l,a
-4502  26 00                              ld h,0
-4504  D5                                 push de
-4505  11 02 4B                           ld de,baubcol
-4508  19                                 add hl,de
-4509  D1                                 pop de
-450A  7E                                 ld a,(hl)           ; colour the cells under the ball
-450B  14                                 inc d               ; D = sprite top + 5 (middle of the ball)
-450C  14                                 inc d
-450D  14                                 inc d
-450E  14                                 inc d
-450F  14                                 inc d
-4510  1C                                 inc e               ; E = left edge of the ball
-4511  CD C7 42                           call set_attr
-4514  1C                                 inc e               ; right edge
-4515  1C                                 inc e
-4516  1C                                 inc e
-4517  1C                                 inc e
-4518  1C                                 inc e
-4519  CD C7 42                           call set_attr
-451C  C1                                 pop bc
-451D  0C                                 inc c
-451E  10 BE                              djnz db_1
-4520  C9                                 ret
-4521  3E AE                              ld a,0xAE           ; XOR from now on
-4523  CD 13 42                           call set_op
-4526  3A 8D 47                           ld a,(nlight)
-4529  B7                                 or a
-452A  C8                                 ret z
-452B  47                                 ld b,a
-452C  0E 00                              ld c,0
-452E  C5                       il_1:     push bc
-452F  06 00                              ld b,0
-4531  21 80 79                           ld hl,ltim
-4534  09                                 add hl,bc
-4535  CD 5A 43                           call rand
-4538  E6 0F                              and 15
-453A  3C                                 inc a
-453B  77                                 ld (hl),a
-453C  CD 4D 45                           call light_pos
-453F  21 F4 4A                           ld hl,spr_loff
-4542  01 01 07                           ld bc,7*256+1
-4545  CD 1D 42                           call blit
-4548  C1                                 pop bc
-4549  0C                                 inc c
-454A  10 E2                              djnz il_1
-454C  C9                                 ret
-454D  06 00                              ld b,0
-454F  21 40 79                           ld hl,lx
-4552  09                                 add hl,bc
-4553  7E                                 ld a,(hl)
-4554  D6 03                              sub 3
-4556  5F                                 ld e,a
-4557  21 60 79                           ld hl,ly
-455A  09                                 add hl,bc
-455B  7E                                 ld a,(hl)
-455C  C6 02                              add a,LIGHT_DY
-455E  57                                 ld d,a
-455F  C9                                 ret
-4560  3A 8D 47                           ld a,(nlight)
-4563  B7                                 or a
-4564  C8                                 ret z
-4565  47                                 ld b,a
-4566  0E 00                              ld c,0
-4568  C5                       lt_1:     push bc
-4569  06 00                              ld b,0
-456B  21 80 79                           ld hl,ltim
-456E  09                                 add hl,bc
-456F  35                                 dec (hl)
-4570  20 40                              jr nz,lt_next
-4572  CD 5A 43                           call rand
-4575  E6 07                              and 7
-4577  C6 03                              add a,3
-4579  77                                 ld (hl),a
-457A  21 A0 79                           ld hl,lst
-457D  09                                 add hl,bc
-457E  7E                                 ld a,(hl)
-457F  EE 01                              xor 1
-4581  77                                 ld (hl),a
-4582  F5                                 push af
-4583  CD 4D 45                           call light_pos
-4586  D5                                 push de
-4587  21 FB 4A                           ld hl,spr_ltog
-458A  01 01 07                           ld bc,7*256+1
-458D  CD 1D 42                           call blit
-4590  D1                                 pop de
-4591  F1                                 pop af
-4592  06 1C                              ld b,ATTR_FRONT
-4594  B7                                 or a
-4595  28 0F                              jr z,lt_c
-4597  CD 5A 43                           call rand
-459A  E6 07                              and 7
-459C  6F                                 ld l,a
-459D  26 00                              ld h,0
-459F  D5                                 push de
-45A0  11 06 4B                           ld de,lightcol
-45A3  19                                 add hl,de
-45A4  D1                                 pop de
-45A5  46                                 ld b,(hl)
-45A6  7A                       lt_c:     ld a,d
-45A7  C6 03                              add a,3
-45A9  57                                 ld d,a
+44C9  CD EE 42                           call rand
+44CC  E6 0F                              and 15
+44CE  3C                                 inc a
+44CF  77                                 ld (hl),a
+44D0  CD E1 44                           call light_pos
+44D3  21 82 4A                           ld hl,spr_loff
+44D6  01 01 07                           ld bc,7*256+1
+44D9  CD B1 41                           call blit
+44DC  C1                                 pop bc
+44DD  0C                                 inc c
+44DE  10 E2                              djnz il_1
+44E0  C9                                 ret
+44E1  06 00                              ld b,0
+44E3  21 40 79                           ld hl,lx
+44E6  09                                 add hl,bc
+44E7  7E                                 ld a,(hl)
+44E8  D6 03                              sub 3
+44EA  5F                                 ld e,a
+44EB  21 60 79                           ld hl,ly
+44EE  09                                 add hl,bc
+44EF  7E                                 ld a,(hl)
+44F0  C6 02                              add a,LIGHT_DY
+44F2  57                                 ld d,a
+44F3  C9                                 ret
+44F4  3A 1B 47                           ld a,(nlight)
+44F7  B7                                 or a
+44F8  C8                                 ret z
+44F9  47                                 ld b,a
+44FA  0E 00                              ld c,0
+44FC  C5                       lt_1:     push bc
+44FD  06 00                              ld b,0
+44FF  21 80 79                           ld hl,ltim
+4502  09                                 add hl,bc
+4503  35                                 dec (hl)
+4504  20 40                              jr nz,lt_next
+4506  CD EE 42                           call rand
+4509  E6 07                              and 7
+450B  C6 03                              add a,3
+450D  77                                 ld (hl),a
+450E  21 A0 79                           ld hl,lst
+4511  09                                 add hl,bc
+4512  7E                                 ld a,(hl)
+4513  EE 01                              xor 1
+4515  77                                 ld (hl),a
+4516  F5                                 push af
+4517  CD E1 44                           call light_pos
+451A  D5                                 push de
+451B  21 89 4A                           ld hl,spr_ltog
+451E  01 01 07                           ld bc,7*256+1
+4521  CD B1 41                           call blit
+4524  D1                                 pop de
+4525  F1                                 pop af
+4526  06 1C                              ld b,ATTR_FRONT
+4528  B7                                 or a
+4529  28 0F                              jr z,lt_c
+452B  CD EE 42                           call rand
+452E  E6 07                              and 7
+4530  6F                                 ld l,a
+4531  26 00                              ld h,0
+4533  D5                                 push de
+4534  11 94 4A                           ld de,lightcol
+4537  19                                 add hl,de
+4538  D1                                 pop de
+4539  46                                 ld b,(hl)
+453A  7A                       lt_c:     ld a,d
+453B  C6 03                              add a,3
+453D  57                                 ld d,a
+453E  7B                                 ld a,e
+453F  C6 03                              add a,3
+4541  5F                                 ld e,a
+4542  78                                 ld a,b
+4543  CD 5B 42                           call set_attr
+4546  C1                       lt_next:  pop bc
+4547  0C                                 inc c
+4548  10 B2                              djnz lt_1
+454A  C9                                 ret
+454B  21 34 4A                           ld hl,spr_spark
+454E  11 74 20                           ld de,SPARK_Y*256+SPARK_X
+4551  01 03 0E                           ld bc,SPARK_H*256+SPARK_W
+4554  CD B1 41                           call blit
+4557  3A F9 46                           ld a,(chroma)
+455A  B7                                 or a
+455B  C8                                 ret z
+455C  21 FD 46                           ld hl,starc
+455F  7E                                 ld a,(hl)
+4560  EE 01                              xor ATTR_STAR^ATTR_STAR2
+4562  77                                 ld (hl),a
+4563  11 78 21                           ld de,STAR_Y*256+STAR_X
+4566  01 0A 0C                           ld bc,STAR_H*256+STAR_W/8*8+8
+4569  C3 8C 42                           jp attr_box
+456C  21 00 78                           ld hl,flakes
+456F  06 24                              ld b,NFL
+4571  C5                       is_1:     push bc
+4572  E5                                 push hl
+4573  CD EE 42                           call rand           ; y 1..189
+4576  FE BD                              cp 189
+4578  38 02                              jr c,is_2
+457A  D6 64                              sub 100
+457C  3C                       is_2:     inc a
+457D  57                                 ld d,a
+457E  CD 92 45                           call new_flake      ; fills in the flake at HL (y in D)
+4581  E1                                 pop hl
+4582  E5                                 push hl
+4583  CD D1 45                           call fl_load
+4586  CD 7C 46                           call fl_xor         ; draw
+4589  E1                                 pop hl
+458A  11 07 00                           ld de,FLSZ
+458D  19                                 add hl,de
+458E  C1                                 pop bc
+458F  10 E0                              djnz is_1
+4591  C9                                 ret
+4592  E5                                 push hl
+4593  CD EE 42                           call rand           ; x 2..253
+4596  FE FC                              cp 252
+4598  38 02                              jr c,nf_1
+459A  D6 80                              sub 128
+459C  C6 02                    nf_1:     add a,2
+459E  5F                                 ld e,a
+459F  E5                                 push hl
+45A0  CD 7F 41                           call scr_addr
+45A3  44                                 ld b,h
+45A4  4D                                 ld c,l
+45A5  E1                                 pop hl
+45A6  71                                 ld (hl),c           ; +0 +1 address
+45A7  23                                 inc hl
+45A8  70                                 ld (hl),b
+45A9  23                                 inc hl
 45AA  7B                                 ld a,e
-45AB  C6 03                              add a,3
-45AD  5F                                 ld e,a
-45AE  78                                 ld a,b
-45AF  CD C7 42                           call set_attr
-45B2  C1                       lt_next:  pop bc
-45B3  0C                                 inc c
-45B4  10 B2                              djnz lt_1
-45B6  C9                                 ret
-45B7  21 A6 4A                           ld hl,spr_spark
-45BA  11 74 20                           ld de,SPARK_Y*256+SPARK_X
-45BD  01 03 0E                           ld bc,SPARK_H*256+SPARK_W
-45C0  CD 1D 42                           call blit
-45C3  3A 65 47                           ld a,(chroma)
-45C6  B7                                 or a
-45C7  C8                                 ret z
-45C8  21 6F 47                           ld hl,starc
-45CB  7E                                 ld a,(hl)
-45CC  EE 01                              xor ATTR_STAR^ATTR_STAR2
-45CE  77                                 ld (hl),a
-45CF  11 78 21                           ld de,STAR_Y*256+STAR_X
-45D2  01 0A 0C                           ld bc,STAR_H*256+STAR_W/8*8+8
-45D5  C3 F8 42                           jp attr_box
-45D8  21 00 78                           ld hl,flakes
-45DB  06 24                              ld b,NFL
-45DD  C5                       is_1:     push bc
-45DE  E5                                 push hl
-45DF  CD 5A 43                           call rand           ; y 1..189
-45E2  FE BD                              cp 189
-45E4  38 02                              jr c,is_2
-45E6  D6 64                              sub 100
-45E8  3C                       is_2:     inc a
-45E9  57                                 ld d,a
-45EA  CD FE 45                           call new_flake      ; fills in the flake at HL (y in D)
-45ED  E1                                 pop hl
-45EE  E5                                 push hl
-45EF  CD 3D 46                           call fl_load
-45F2  CD E8 46                           call fl_xor         ; draw
-45F5  E1                                 pop hl
-45F6  11 07 00                           ld de,FLSZ
-45F9  19                                 add hl,de
-45FA  C1                                 pop bc
-45FB  10 E0                              djnz is_1
-45FD  C9                                 ret
-45FE  E5                                 push hl
-45FF  CD 5A 43                           call rand           ; x 2..253
-4602  FE FC                              cp 252
-4604  38 02                              jr c,nf_1
-4606  D6 80                              sub 128
-4608  C6 02                    nf_1:     add a,2
-460A  5F                                 ld e,a
-460B  E5                                 push hl
-460C  CD EB 41                           call scr_addr
-460F  44                                 ld b,h
-4610  4D                                 ld c,l
-4611  E1                                 pop hl
-4612  71                                 ld (hl),c           ; +0 +1 address
-4613  23                                 inc hl
-4614  70                                 ld (hl),b
-4615  23                                 inc hl
-4616  7B                                 ld a,e
-4617  E6 07                              and 7
-4619  4F                                 ld c,a
-461A  06 52                              ld b,masktab/256
-461C  0A                                 ld a,(bc)
-461D  77                                 ld (hl),a           ; +2 mask
-461E  23                                 inc hl
-461F  72                                 ld (hl),d           ; +3 y
-4620  23                                 inc hl
-4621  73                                 ld (hl),e           ; +4 x
-4622  23                                 inc hl
-4623  CD 5A 43                           call rand
-4626  E6 03                              and 3
-4628  3E 00                              ld a,0
-462A  20 01                              jr nz,nf_2
-462C  3C                                 inc a
-462D  77                       nf_2:     ld (hl),a           ; +5 type: 1 in 4 is a big flake
-462E  23                                 inc hl
-462F  CD 5A 43                           call rand
-4632  E6 03                              and 3
-4634  3D                                 dec a               ; -1, 0, 1, 2
-4635  FE 02                              cp 2
-4637  20 01                              jr nz,nf_3
-4639  AF                                 xor a
-463A  77                       nf_3:     ld (hl),a           ; +6 drift direction
-463B  E1                                 pop hl
-463C  C9                                 ret
-463D  5E                       fl_load:  ld e,(hl)
-463E  23                                 inc hl
-463F  56                                 ld d,(hl)
-4640  23                                 inc hl
-4641  4E                                 ld c,(hl)
-4642  23                                 inc hl
-4643  23                                 inc hl
-4644  23                                 inc hl
-4645  7E                                 ld a,(hl)
-4646  32 72 47                           ld (fl_type),a
-4649  EB                                 ex de,hl
-464A  C9                                 ret
-464B  21 00 78                           ld hl,flakes
-464E  B7                                 or a
-464F  28 03                              jr z,sh_0
-4651  21 7E 78                           ld hl,flakes+NFL/2*FLSZ
-4654  06 12                    sh_0:     ld b,NFL/2
-4656  C5                       sh_1:     push bc
-4657  E5                                 push hl
-4658  5E                                 ld e,(hl)           ; DE = address
+45AB  E6 07                              and 7
+45AD  4F                                 ld c,a
+45AE  06 52                              ld b,masktab/256
+45B0  0A                                 ld a,(bc)
+45B1  77                                 ld (hl),a           ; +2 mask
+45B2  23                                 inc hl
+45B3  72                                 ld (hl),d           ; +3 y
+45B4  23                                 inc hl
+45B5  73                                 ld (hl),e           ; +4 x
+45B6  23                                 inc hl
+45B7  CD EE 42                           call rand
+45BA  E6 03                              and 3
+45BC  3E 00                              ld a,0
+45BE  20 01                              jr nz,nf_2
+45C0  3C                                 inc a
+45C1  77                       nf_2:     ld (hl),a           ; +5 type: 1 in 4 is a big flake
+45C2  23                                 inc hl
+45C3  CD EE 42                           call rand
+45C6  E6 03                              and 3
+45C8  3D                                 dec a               ; -1, 0, 1, 2
+45C9  FE 02                              cp 2
+45CB  20 01                              jr nz,nf_3
+45CD  AF                                 xor a
+45CE  77                       nf_3:     ld (hl),a           ; +6 drift direction
+45CF  E1                                 pop hl
+45D0  C9                                 ret
+45D1  5E                       fl_load:  ld e,(hl)
+45D2  23                                 inc hl
+45D3  56                                 ld d,(hl)
+45D4  23                                 inc hl
+45D5  4E                                 ld c,(hl)
+45D6  23                                 inc hl
+45D7  23                                 inc hl
+45D8  23                                 inc hl
+45D9  7E                                 ld a,(hl)
+45DA  32 00 47                           ld (fl_type),a
+45DD  EB                                 ex de,hl
+45DE  C9                                 ret
+45DF  21 00 78                           ld hl,flakes
+45E2  B7                                 or a
+45E3  28 03                              jr z,sh_0
+45E5  21 7E 78                           ld hl,flakes+NFL/2*FLSZ
+45E8  06 12                    sh_0:     ld b,NFL/2
+45EA  C5                       sh_1:     push bc
+45EB  E5                                 push hl
+45EC  5E                                 ld e,(hl)           ; DE = address
+45ED  23                                 inc hl
+45EE  56                                 ld d,(hl)
+45EF  23                                 inc hl
+45F0  4E                                 ld c,(hl)           ; C = mask
+45F1  23                                 inc hl
+45F2  46                                 ld b,(hl)           ; B = y
+45F3  23                                 inc hl
+45F4  7E                                 ld a,(hl)
+45F5  32 02 47                           ld (f_x),a
+45F8  23                                 inc hl
+45F9  7E                                 ld a,(hl)
+45FA  32 00 47                           ld (fl_type),a
+45FD  23                                 inc hl
+45FE  7E                                 ld a,(hl)
+45FF  32 03 47                           ld (f_dir),a
+4602  EB                                 ex de,hl            ; HL = address
+4603  C5                                 push bc
+4604  CD 7C 46                           call fl_xor         ; erase
+4607  C1                                 pop bc
+4608  3A 00 47                           ld a,(fl_type)      ; speed 1 or 2
+460B  3C                                 inc a
+460C  57                                 ld d,a
+460D  80                                 add a,b             ; fall
+460E  47                                 ld b,a
+460F  FE BE                              cp 190
+4611  30 51                              jr nc,sh_new
+4613  78                                 ld a,b              ; drift sideways now and then
+4614  E6 03                              and 3
+4616  BA                                 cp d
+4617  30 1E                              jr nc,sh_pos
+4619  3A 03 47                           ld a,(f_dir)
+461C  B7                                 or a
+461D  28 18                              jr z,sh_pos
+461F  5F                                 ld e,a
+4620  3A 02 47                           ld a,(f_x)
+4623  83                                 add a,e
+4624  FE 02                              cp 2
+4626  38 09                              jr c,sh_rev
+4628  FE FE                              cp 254
+462A  30 05                              jr nc,sh_rev
+462C  32 02 47                           ld (f_x),a
+462F  18 06                              jr sh_pos
+4631  7B                       sh_rev:   ld a,e
+4632  ED 44                              neg
+4634  32 03 47                           ld (f_dir),a
+4637  50                       sh_pos:   ld d,b              ; address and mask from (x,y)
+4638  3A 02 47                           ld a,(f_x)
+463B  5F                                 ld e,a
+463C  CD 7F 41                           call scr_addr
+463F  7B                                 ld a,e
+4640  E6 07                              and 7
+4642  4F                                 ld c,a
+4643  C5                                 push bc
+4644  06 52                              ld b,masktab/256
+4646  0A                                 ld a,(bc)
+4647  C1                                 pop bc
+4648  4F                                 ld c,a
+4649  EB                       sh_store: ex de,hl            ; DE = address
+464A  E1                                 pop hl
+464B  E5                                 push hl
+464C  73                                 ld (hl),e
+464D  23                                 inc hl
+464E  72                                 ld (hl),d
+464F  23                                 inc hl
+4650  71                                 ld (hl),c
+4651  23                                 inc hl
+4652  70                                 ld (hl),b
+4653  23                                 inc hl
+4654  3A 02 47                           ld a,(f_x)
+4657  77                                 ld (hl),a
+4658  23                                 inc hl
 4659  23                                 inc hl
-465A  56                                 ld d,(hl)
-465B  23                                 inc hl
-465C  4E                                 ld c,(hl)           ; C = mask
-465D  23                                 inc hl
-465E  46                                 ld b,(hl)           ; B = y
-465F  23                                 inc hl
-4660  7E                                 ld a,(hl)
-4661  32 74 47                           ld (f_x),a
-4664  23                                 inc hl
-4665  7E                                 ld a,(hl)
-4666  32 72 47                           ld (fl_type),a
-4669  23                                 inc hl
-466A  7E                                 ld a,(hl)
-466B  32 75 47                           ld (f_dir),a
-466E  EB                                 ex de,hl            ; HL = address
-466F  C5                                 push bc
-4670  CD E8 46                           call fl_xor         ; erase
-4673  C1                                 pop bc
-4674  3A 72 47                           ld a,(fl_type)      ; speed 1 or 2
-4677  3C                                 inc a
-4678  57                                 ld d,a
-4679  80                                 add a,b             ; fall
-467A  47                                 ld b,a
-467B  FE BE                              cp 190
-467D  30 51                              jr nc,sh_new
-467F  78                                 ld a,b              ; drift sideways now and then
-4680  E6 03                              and 3
-4682  BA                                 cp d
-4683  30 1E                              jr nc,sh_pos
-4685  3A 75 47                           ld a,(f_dir)
-4688  B7                                 or a
-4689  28 18                              jr z,sh_pos
-468B  5F                                 ld e,a
-468C  3A 74 47                           ld a,(f_x)
-468F  83                                 add a,e
-4690  FE 02                              cp 2
-4692  38 09                              jr c,sh_rev
-4694  FE FE                              cp 254
-4696  30 05                              jr nc,sh_rev
-4698  32 74 47                           ld (f_x),a
-469B  18 06                              jr sh_pos
-469D  7B                       sh_rev:   ld a,e
-469E  ED 44                              neg
-46A0  32 75 47                           ld (f_dir),a
-46A3  50                       sh_pos:   ld d,b              ; address and mask from (x,y)
-46A4  3A 74 47                           ld a,(f_x)
-46A7  5F                                 ld e,a
-46A8  CD EB 41                           call scr_addr
-46AB  7B                                 ld a,e
-46AC  E6 07                              and 7
-46AE  4F                                 ld c,a
-46AF  C5                                 push bc
-46B0  06 52                              ld b,masktab/256
-46B2  0A                                 ld a,(bc)
-46B3  C1                                 pop bc
-46B4  4F                                 ld c,a
-46B5  EB                       sh_store: ex de,hl            ; DE = address
-46B6  E1                                 pop hl
-46B7  E5                                 push hl
-46B8  73                                 ld (hl),e
-46B9  23                                 inc hl
-46BA  72                                 ld (hl),d
-46BB  23                                 inc hl
-46BC  71                                 ld (hl),c
-46BD  23                                 inc hl
-46BE  70                                 ld (hl),b
-46BF  23                                 inc hl
-46C0  3A 74 47                           ld a,(f_x)
-46C3  77                                 ld (hl),a
-46C4  23                                 inc hl
-46C5  23                                 inc hl
-46C6  3A 75 47                           ld a,(f_dir)
-46C9  77                                 ld (hl),a
-46CA  EB                                 ex de,hl            ; HL = address, C = mask
-46CB  CD E8 46                           call fl_xor         ; draw
-46CE  18 0D                              jr sh_next
-46D0  E1                       sh_new:   pop hl              ; recycle the flake at the top
-46D1  E5                                 push hl
-46D2  16 01                              ld d,1
-46D4  CD FE 45                           call new_flake
-46D7  CD 3D 46                           call fl_load
-46DA  CD E8 46                           call fl_xor
-46DD  E1                       sh_next:  pop hl
-46DE  11 07 00                           ld de,FLSZ
-46E1  19                                 add hl,de
-46E2  C1                                 pop bc
-46E3  05                                 dec b
-46E4  C2 56 46                           jp nz,sh_1
-46E7  C9                                 ret
-46E8  7E                       fl_xor:   ld a,(hl)
-46E9  A9                                 xor c
-46EA  77                                 ld (hl),a
-46EB  3A 72 47                           ld a,(fl_type)
-46EE  B7                                 or a
-46EF  C8                                 ret z
-46F0  E5                                 push hl
-46F1  11 E0 FF                           ld de,-32
-46F4  19                                 add hl,de
-46F5  7E                                 ld a,(hl)
-46F6  A9                                 xor c
-46F7  77                                 ld (hl),a
-46F8  11 40 00                           ld de,64
-46FB  19                                 add hl,de
-46FC  7E                                 ld a,(hl)
-46FD  A9                                 xor c
-46FE  77                                 ld (hl),a
-46FF  E1                                 pop hl
-4700  E5                                 push hl
-4701  79                                 ld a,c
-4702  07                                 rlca
-4703  47                                 ld b,a
-4704  30 01                              jr nc,fx_1
-4706  2B                                 dec hl
-4707  7E                       fx_1:     ld a,(hl)
-4708  A8                                 xor b
-4709  77                                 ld (hl),a
-470A  E1                                 pop hl
-470B  E5                                 push hl
-470C  79                                 ld a,c
-470D  0F                                 rrca
-470E  47                                 ld b,a
-470F  30 01                              jr nc,fx_2
-4711  23                                 inc hl
-4712  7E                       fx_2:     ld a,(hl)
-4713  A8                                 xor b
-4714  77                                 ld (hl),a
-4715  E1                                 pop hl              ; HL preserved for the caller
-4716  C9                                 ret
-4717  3A 65 47                           ld a,(chroma)
-471A  B7                                 or a
-471B  C8                                 ret z
-471C  21 6E 47                           ld hl,tphase
-471F  34                                 inc (hl)
-4720  7E                                 ld a,(hl)
-4721  E6 0F                              and 15
-4723  32 73 47                           ld (tc_ph),a
-4726  06 00                              ld b,MERRY_R0
-4728  C5                       tc_m:     push bc
-4729  3A 73 47                           ld a,(tc_ph)
-472C  CD 4A 47                           call tc_row
-472F  C1                                 pop bc
-4730  04                                 inc b
-4731  78                                 ld a,b
-4732  FE 04                              cp MERRY_R1+1
-4734  38 F2                              jr c,tc_m
-4736  06 15                              ld b,XMAS_R0
-4738  C5                       tc_x:     push bc
-4739  3A 73 47                           ld a,(tc_ph)
-473C  2F                                 cpl
-473D  E6 0F                              and 15
-473F  CD 4A 47                           call tc_row
-4742  C1                                 pop bc
-4743  04                                 inc b
-4744  78                                 ld a,b
-4745  FE 18                              cp XMAS_R1+1
-4747  38 EF                              jr c,tc_x
-4749  C9                                 ret
-474A  5F                       tc_row:   ld e,a
-474B  16 00                              ld d,0
-474D  21 0E 4B                           ld hl,textpat
-4750  19                                 add hl,de
-4751  E5                                 push hl
-4752  78                                 ld a,b
-4753  87                                 add a,a
-4754  6F                                 ld l,a
-4755  26 00                              ld h,0
-4757  11 86 4E                           ld de,attrrow
-475A  19                                 add hl,de
-475B  5E                                 ld e,(hl)
-475C  23                                 inc hl
-475D  56                                 ld d,(hl)
-475E  E1                                 pop hl
-475F  01 20 00                           ld bc,32
-4762  ED B0                              ldir
-4764  C9                                 ret
-4765  00                       chroma:   db 0
-4766  5B 41                    hvec:     dw hr_wrx
-4768  00 60                    hbufp:    dw HBUF
-476A  00 00                    save_sp:  dw 0
-476C  00                       fcount:   db 0
-476D  00                       lastf:    db 0
-476E  00                       tphase:   db 0
-476F  1E                       starc:    db ATTR_STAR
-4770  3C 5A                    seed:     dw 0x5A3C
-4772  00                       fl_type:  db 0
-4773  00                       tc_ph:    db 0
-4774  00                       f_x:      db 0
-4775  00                       f_dir:    db 0
-4776  00 00                    bl_src:   dw 0
-4778  00                       bl_w:     db 0
-4779  00                       bl_sh:    db 0
-477A  00                       bl_col:   db 0
-477B  00                       bl_cy:    db 0
-477C  00                       ab_col:   db 0
-477D  00 00                    sp_th:    dw 0
-477F  00 00                    sp_y:     dw 0
-4781  00 00                    sp_r:     dw 0
-4783  00 00                    sp_cnt:   dw 0
-4785  00                       sp_s:     db 0
-4786  00                       sp_c:     db 0
-4787  00                       sp_x:     db 0
-4788  00                       sp_ys:    db 0
-4789  00                       sp_m3:    db 0
-478A  00                       sp_k:     db 0
-478B  00                       sp_alt:   db 0
-478C  00                       nbaub:    db 0
-478D  00                       nlight:   db 0
-478E  7F 00 07 F0 00 00 00 00            db 0x7F,0x00,0x07,0xF0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7F,0x80,0x0F,0xF0
-479E  00 00 00 00 00 00 00 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1F,0x80,0x0F,0xC0,0x00,0x00,0x00,0x00
-47AE  00 00 00 00 1F 80 1F C0            db 0x00,0x00,0x00,0x00,0x1F,0x80,0x1F,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-47BE  1F C0 1F C0 00 00 00 00            db 0x1F,0xC0,0x1F,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1F,0xC0,0x3F,0xC0
-47CE  00 00 00 00 00 00 00 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1F,0xC0,0x3F,0xC0,0x3E,0x03,0x87,0x0E
-47DE  1C 3C 0E 00 1F E0 37 C0            db 0x1C,0x3C,0x0E,0x00,0x1F,0xE0,0x37,0xC0,0xFF,0x87,0xCF,0x9F,0x3E,0x7E,0x1E,0x00
-47EE  1F E0 77 C1 E7 8F DF BF            db 0x1F,0xE0,0x77,0xC1,0xE7,0x8F,0xDF,0xBF,0x7E,0xFF,0x1F,0x00,0x1D,0xE0,0x67,0xC3
-47FE  C3 8D DB B7 6E CF 1F 00            db 0xC3,0x8D,0xDB,0xB7,0x6E,0xCF,0x1F,0x00,0x1D,0xF0,0xE7,0xC3,0xC7,0x99,0xF3,0xE7
-480E  CE CF 87 00 19 F0 C7 C7            db 0xCE,0xCF,0x87,0x00,0x19,0xF0,0xC7,0xC7,0xC7,0x89,0xF0,0x27,0xC0,0x07,0x87,0x00
-481E  18 F0 C7 87 FF 01 E0 07            db 0x18,0xF0,0xC7,0x87,0xFF,0x01,0xE0,0x07,0x80,0x07,0x87,0x00,0x18,0xF9,0xC7,0x87
-482E  FC 03 E0 0F 80 03 C7 00            db 0xFC,0x03,0xE0,0x0F,0x80,0x03,0xC7,0x00,0x18,0xF9,0x87,0x87,0xE0,0x03,0xE0,0x0F
-483E  80 03 C7 00 38 7B 87 87            db 0x80,0x03,0xC7,0x00,0x38,0x7B,0x87,0x87,0x80,0x03,0xC0,0x0F,0x00,0x03,0xC6,0x00
-484E  38 7B 07 87 80 83 C0 0F            db 0x38,0x7B,0x07,0x87,0x80,0x83,0xC0,0x0F,0x00,0x01,0xE6,0x00,0x38,0x3F,0x07,0x87
-485E  C1 83 C0 0F 00 01 EE 00            db 0xC1,0x83,0xC0,0x0F,0x00,0x01,0xEE,0x00,0x38,0x3F,0x07,0x87,0xC3,0x83,0xC0,0x0F
-486E  00 01 EC 00 38 3E 07 83            db 0x00,0x01,0xEC,0x00,0x38,0x3E,0x07,0x83,0xFF,0x03,0xC0,0x0F,0x00,0x00,0xFC,0x00
-487E  FE 1E 1F E1 FE 03 C0 0F            db 0xFE,0x1E,0x1F,0xE1,0xFE,0x03,0xC0,0x0F,0x00,0x00,0xF8,0x00,0xFE,0x1C,0x1F,0xE0
-488E  FC 03 C0 0F 00 00 F8 00            db 0xFC,0x03,0xC0,0x0F,0x00,0x00,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-489E  00 00 F0 00 00 00 00 00            db 0x00,0x00,0xF0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x70,0x00
-48AE  00 00 00 00 00 00 00 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xE0,0x00,0x00,0x00,0x00,0x00
-48BE  00 00 00 00 00 00 E0 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0xE0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-48CE  00 71 C0 00 00 00 00 00            db 0x00,0x71,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7F,0x80,0x00
-48DE  00 00 00 00 00 00 00 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7F,0x00,0x00,0x00,0x00,0x00,0x00
-48EE  00 00 00 00 00 7E 00 00            db 0x00,0x00,0x00,0x00,0x00,0x7E,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-48FE  00 10 00 00                        db 0x00,0x10,0x00,0x00
-4902  00 00 00 E0 00 00 01 C0            db 0x00,0x00,0x00,0xE0,0x00,0x00,0x01,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-4912  00 00 00 FC E7 E0 00 00            db 0x00,0x00,0x00,0xFC,0xE7,0xE0,0x00,0x00,0x01,0xE0,0x00,0x00,0x00,0x00,0x00,0x00
-4922  00 00 00 00 03 FF E7 E0            db 0x00,0x00,0x00,0x00,0x03,0xFF,0xE7,0xE0,0x00,0x00,0x03,0xE0,0x00,0x00,0x80,0x00
-4932  00 00 00 00 00 00 0F 83            db 0x00,0x00,0x00,0x00,0x00,0x00,0x0F,0x83,0xE1,0xE0,0x00,0x00,0x03,0xE0,0x00,0x01
-4942  C0 00 00 00 00 00 00 00            db 0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1F,0x01,0xE1,0xE0,0x00,0x00,0x01,0xC0
-4952  00 01 80 00 00 00 00 00            db 0x00,0x01,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x3E,0x00,0xC3,0xC0,0x00,0x00
-4962  00 00 00 03 80 00 00 00            db 0x00,0x00,0x00,0x03,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x3C,0x00,0xC3,0xC0
-4972  00 00 00 00 00 07 80 00            db 0x00,0x00,0x00,0x00,0x00,0x07,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7C,0x00
-4982  C3 C7 80 E1 C3 80 7E 1F            db 0xC3,0xC7,0x80,0xE1,0xC3,0x80,0x7E,0x1F,0xF8,0x70,0xF0,0xF0,0x00,0xFE,0x07,0xE0
-4992  78 00 03 DF C3 F7 E7 C0            db 0x78,0x00,0x03,0xDF,0xC3,0xF7,0xE7,0xC0,0xFF,0x1F,0xF8,0xFB,0xF3,0xF8,0x03,0xFE
-49A2  0F F0 F8 00 03 FF C3 F7            db 0x0F,0xF0,0xF8,0x00,0x03,0xFF,0xC3,0xF7,0xEF,0xC1,0xC7,0x87,0x81,0xFB,0xFB,0xF8
-49B2  07 1E 1C 78 F8 00 03 FB            db 0x07,0x1E,0x1C,0x78,0xF8,0x00,0x03,0xFB,0xC7,0x7C,0xD9,0xE3,0xC7,0x87,0x81,0xBF
-49C2  7F 78 0E 1E 3C 78 F8 00            db 0x7F,0x78,0x0E,0x1E,0x3C,0x78,0xF8,0x00,0x03,0xF3,0xC2,0x7C,0x1B,0xC3,0xE3,0x07
-49D2  83 3E 7E 78 1E 1E 3E 30            db 0x83,0x3E,0x7E,0x78,0x1E,0x1E,0x3E,0x30,0xF8,0x00,0x03,0xE3,0xC0,0xF8,0x03,0xC1
-49E2  F0 07 00 7C 7C 78 1C 3C            db 0xF0,0x07,0x00,0x7C,0x7C,0x78,0x1C,0x3C,0x1F,0x00,0xF8,0x00,0x03,0xE3,0xC0,0xF8
-49F2  03 C1 FC 0F 00 7C 7C 78            db 0x03,0xC1,0xFC,0x0F,0x00,0x7C,0x7C,0x78,0x3C,0x3C,0x1F,0xC0,0xF8,0x00,0x03,0xC3
-4A02  C0 F8 03 C0 FE 0F 00 7C            db 0xC0,0xF8,0x03,0xC0,0xFE,0x0F,0x00,0x7C,0x7C,0x78,0x3C,0x3C,0x0F,0xE0,0x78,0x00
-4A12  03 C3 C0 F0 03 C0 3F 0F            db 0x03,0xC3,0xC0,0xF0,0x03,0xC0,0x3F,0x0F,0x00,0x78,0x78,0x78,0x3C,0x3C,0x03,0xF0
-4A22  7C 00 03 C3 C0 F0 03 C0            db 0x7C,0x00,0x03,0xC3,0xC0,0xF0,0x03,0xC0,0x0F,0x8F,0x00,0x78,0x78,0x78,0x3C,0x7C
-4A32  00 F8 7C 00 63 C3 C0 F0            db 0x00,0xF8,0x7C,0x00,0x63,0xC3,0xC0,0xF0,0x03,0xDB,0x87,0x8F,0x08,0x78,0x78,0x78
-4A42  3C 7D B8 78 3E 00 C3 C3            db 0x3C,0x7D,0xB8,0x78,0x3E,0x00,0xC3,0xC3,0xD8,0xF0,0x03,0xDB,0x87,0x8F,0x1C,0x78
-4A52  78 7B 3C FD B8 78 1F 07            db 0x78,0x7B,0x3C,0xFD,0xB8,0x78,0x1F,0x07,0x87,0x83,0xF0,0xF0,0x03,0xF3,0xC7,0x8F
-4A62  F8 78 78 7E 3F DF BC 78            db 0xF8,0x78,0x78,0x7E,0x3F,0xDF,0xBC,0x78,0x0F,0xFF,0x07,0x83,0xF0,0xF0,0x03,0xF3
-4A72  FF 07 F0 78 78 7E 1F 9F            db 0xFF,0x07,0xF0,0x78,0x78,0x7E,0x1F,0x9F,0x3F,0xF0,0x03,0xF8,0x03,0x81,0xC0,0xF0
-4A82  01 C0 FC 03 C0 78 78 3C            db 0x01,0xC0,0xFC,0x03,0xC0,0x78,0x78,0x3C,0x0F,0x0E,0x0F,0xC0
-4A8E  01 00 01 00 03 80 03 80            db 0x01,0x00,0x01,0x00,0x03,0x80,0x03,0x80,0xFF,0xFE,0x7F,0xFC,0x3F,0xF8,0x1F,0xF0
-4A9E  1E F0 3C 78 38 38 60 0C            db 0x1E,0xF0,0x3C,0x78,0x38,0x38,0x60,0x0C
-4AA6  00 10 00 20 00 08 10 00            db 0x00,0x10,0x00,0x20,0x00,0x08,0x10,0x00,0x10,0x00,0x00,0x00,0x00,0x00,0x00,0x80
-4AB6  00 02 00 00 00 00 00 00            db 0x00,0x02,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-4AC6  00 00 00 00 20 00 08 40            db 0x00,0x00,0x00,0x00,0x20,0x00,0x08,0x40,0x00,0x04
-4AD0  00 3C 00 00 3C 00 1F FF            db 0x00,0x3C,0x00,0x00,0x3C,0x00,0x1F,0xFF,0xF8,0x1F,0xFF,0xF8,0x09,0x24,0x90,0x0F
-4AE0  FF F0 04 92 50 07 FF E0            db 0xFF,0xF0,0x04,0x92,0x50,0x07,0xFF,0xE0,0x03,0xFF,0xC0
-4AEB  10 10 38 7C DE FE FE 7C            db 0x10,0x10,0x38,0x7C,0xDE,0xFE,0xFE,0x7C,0x38
-4AF4  00 00 38 28 38 00 00               db 0x00,0x00,0x38,0x28,0x38,0x00,0x00
-4AFB  10 54 00 D6 00 54 10               db 0x10,0x54,0x00,0xD6,0x00,0x54,0x10
-4B02  1A 1B 1D 1E                        db 0x1A,0x1B,0x1D,0x1E
-4B06  1A 1E 1D 1B 1F 1A 1E 1D            db 0x1A,0x1E,0x1D,0x1B,0x1F,0x1A,0x1E,0x1D
-4B0E  1A 1A 1E 1E 1C 1C 1D 1D            db 0x1A,0x1A,0x1E,0x1E,0x1C,0x1C,0x1D,0x1D,0x1B,0x1B,0x1F,0x1F,0x1A,0x1A,0x1E,0x1E
-4B1E  1A 1A 1E 1E 1C 1C 1D 1D            db 0x1A,0x1A,0x1E,0x1E,0x1C,0x1C,0x1D,0x1D,0x1B,0x1B,0x1F,0x1F,0x1A,0x1A,0x1E,0x1E
-4B2E  1A 1A 1E 1E 1C 1C 1D 1D            db 0x1A,0x1A,0x1E,0x1E,0x1C,0x1C,0x1D,0x1D,0x1B,0x1B,0x1F,0x1F,0x1A,0x1A,0x1E,0x1E
-4B3E  ED 4F                    ls00:     ld r,a
-4B40  00 00 00 00 00 00 00 00            ds 32,0
-4B60  C9                                 ret
-4B61  ED 4F                    ls01:     ld r,a
-4B63  00 00 00 00 00 00 00 00            ds 32,0
-4B83  C9                                 ret
-4B84  ED 4F                    ls02:     ld r,a
-4B86  00 00 00 00 00 00 00 00            ds 32,0
-4BA6  C9                                 ret
-4BA7  ED 4F                    ls03:     ld r,a
-4BA9  00 00 00 00 00 00 00 00            ds 32,0
-4BC9  C9                                 ret
-4BCA  ED 4F                    ls04:     ld r,a
-4BCC  00 00 00 00 00 00 00 00            ds 32,0
-4BEC  C9                                 ret
-4BED  ED 4F                    ls05:     ld r,a
-4BEF  00 00 00 00 00 00 00 00            ds 32,0
-4C0F  C9                                 ret
-4C10  ED 4F                    ls06:     ld r,a
-4C12  00 00 00 00 00 00 00 00            ds 32,0
-4C32  C9                                 ret
-4C33  ED 4F                    ls07:     ld r,a
-4C35  00 00 00 00 00 00 00 00            ds 32,0
-4C55  C9                                 ret
-4C56  ED 4F                    ls08:     ld r,a
-4C58  00 00 00 00 00 00 00 00            ds 32,0
-4C78  C9                                 ret
-4C79  ED 4F                    ls09:     ld r,a
-4C7B  00 00 00 00 00 00 00 00            ds 32,0
-4C9B  C9                                 ret
-4C9C  ED 4F                    ls10:     ld r,a
-4C9E  00 00 00 00 00 00 00 00            ds 32,0
-4CBE  C9                                 ret
-4CBF  ED 4F                    ls11:     ld r,a
-4CC1  00 00 00 00 00 00 00 00            ds 32,0
-4CE1  C9                                 ret
-4CE2  ED 4F                    ls12:     ld r,a
-4CE4  00 00 00 00 00 00 00 00            ds 32,0
-4D04  C9                                 ret
-4D05  ED 4F                    ls13:     ld r,a
-4D07  00 00 00 00 00 00 00 00            ds 32,0
-4D27  C9                                 ret
-4D28  ED 4F                    ls14:     ld r,a
-4D2A  00 00 00 00 00 00 00 00            ds 32,0
-4D4A  C9                                 ret
-4D4B  ED 4F                    ls15:     ld r,a
-4D4D  00 00 00 00 00 00 00 00            ds 32,0
-4D6D  C9                                 ret
-4D6E  ED 4F                    ls16:     ld r,a
-4D70  00 00 00 00 00 00 00 00            ds 32,0
-4D90  C9                                 ret
-4D91  ED 4F                    ls17:     ld r,a
-4D93  00 00 00 00 00 00 00 00            ds 32,0
-4DB3  C9                                 ret
-4DB4  ED 4F                    ls18:     ld r,a
-4DB6  00 00 00 00 00 00 00 00            ds 32,0
-4DD6  C9                                 ret
-4DD7  ED 4F                    ls19:     ld r,a
-4DD9  00 00 00 00 00 00 00 00            ds 32,0
-4DF9  C9                                 ret
-4DFA  ED 4F                    ls20:     ld r,a
-4DFC  00 00 00 00 00 00 00 00            ds 32,0
-4E1C  C9                                 ret
-4E1D  ED 4F                    ls21:     ld r,a
-4E1F  00 00 00 00 00 00 00 00            ds 32,0
-4E3F  C9                                 ret
-4E40  ED 4F                    ls22:     ld r,a
-4E42  00 00 00 00 00 00 00 00            ds 32,0
-4E62  C9                                 ret
-4E63  ED 4F                    ls23:     ld r,a
-4E65  00 00 00 00 00 00 00 00            ds 32,0
-4E85  C9                                 ret
-4E86  40 CB                              dw ls00+2+0x8000
-4E88  63 CB                              dw ls01+2+0x8000
-4E8A  86 CB                              dw ls02+2+0x8000
-4E8C  A9 CB                              dw ls03+2+0x8000
-4E8E  CC CB                              dw ls04+2+0x8000
-4E90  EF CB                              dw ls05+2+0x8000
-4E92  12 CC                              dw ls06+2+0x8000
-4E94  35 CC                              dw ls07+2+0x8000
-4E96  58 CC                              dw ls08+2+0x8000
-4E98  7B CC                              dw ls09+2+0x8000
-4E9A  9E CC                              dw ls10+2+0x8000
-4E9C  C1 CC                              dw ls11+2+0x8000
-4E9E  E4 CC                              dw ls12+2+0x8000
-4EA0  07 CD                              dw ls13+2+0x8000
-4EA2  2A CD                              dw ls14+2+0x8000
-4EA4  4D CD                              dw ls15+2+0x8000
-4EA6  70 CD                              dw ls16+2+0x8000
-4EA8  93 CD                              dw ls17+2+0x8000
-4EAA  B6 CD                              dw ls18+2+0x8000
-4EAC  D9 CD                              dw ls19+2+0x8000
-4EAE  FC CD                              dw ls20+2+0x8000
-4EB0  1F CE                              dw ls21+2+0x8000
-4EB2  42 CE                              dw ls22+2+0x8000
-4EB4  65 CE                              dw ls23+2+0x8000
-4EB6  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra
-4EC6  AB 41 61 CB 9D 41 9D 41            dw hrgrb,ls01+0x8000,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra
-4ED6  9D 41 AB 41 84 CB 9D 41            dw hrgra,hrgrb,ls02+0x8000,hrgra,hrgra,hrgra,hrgra,hrgra
-4EE6  9D 41 9D 41 AB 41 A7 CB            dw hrgra,hrgra,hrgrb,ls03+0x8000,hrgra,hrgra,hrgra,hrgra
-4EF6  9D 41 9D 41 9D 41 AB 41            dw hrgra,hrgra,hrgra,hrgrb,ls04+0x8000,hrgra,hrgra,hrgra
-4F06  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgrb,ls05+0x8000,hrgra,hrgra
-4F16  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgrb,ls06+0x8000,hrgra
-4F26  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgrb,ls07+0x8000
-4F36  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgrb
-4F46  56 CC 9D 41 9D 41 9D 41            dw ls08+0x8000,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra
-4F56  AB 41 79 CC 9D 41 9D 41            dw hrgrb,ls09+0x8000,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra
-4F66  9D 41 AB 41 9C CC 9D 41            dw hrgra,hrgrb,ls10+0x8000,hrgra,hrgra,hrgra,hrgra,hrgra
-4F76  9D 41 9D 41 AB 41 BF CC            dw hrgra,hrgra,hrgrb,ls11+0x8000,hrgra,hrgra,hrgra,hrgra
-4F86  9D 41 9D 41 9D 41 AB 41            dw hrgra,hrgra,hrgra,hrgrb,ls12+0x8000,hrgra,hrgra,hrgra
-4F96  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgrb,ls13+0x8000,hrgra,hrgra
-4FA6  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgrb,ls14+0x8000,hrgra
-4FB6  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgrb,ls15+0x8000
-4FC6  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgrb
-4FD6  6E CD 9D 41 9D 41 9D 41            dw ls16+0x8000,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra
-4FE6  AB 41 91 CD 9D 41 9D 41            dw hrgrb,ls17+0x8000,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra
-4FF6  9D 41 AB 41 B4 CD 9D 41            dw hrgra,hrgrb,ls18+0x8000,hrgra,hrgra,hrgra,hrgra,hrgra
-5006  9D 41 9D 41 AB 41 D7 CD            dw hrgra,hrgra,hrgrb,ls19+0x8000,hrgra,hrgra,hrgra,hrgra
-5016  9D 41 9D 41 9D 41 AB 41            dw hrgra,hrgra,hrgra,hrgrb,ls20+0x8000,hrgra,hrgra,hrgra
-5026  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgrb,ls21+0x8000,hrgra,hrgra
-5036  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgrb,ls22+0x8000,hrgra
-5046  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgrb,ls23+0x8000
-5056  9D 41 9D 41 9D 41 9D 41            dw hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hrgra,hr_cpost
+465A  3A 03 47                           ld a,(f_dir)
+465D  77                                 ld (hl),a
+465E  EB                                 ex de,hl            ; HL = address, C = mask
+465F  CD 7C 46                           call fl_xor         ; draw
+4662  18 0D                              jr sh_next
+4664  E1                       sh_new:   pop hl              ; recycle the flake at the top
+4665  E5                                 push hl
+4666  16 01                              ld d,1
+4668  CD 92 45                           call new_flake
+466B  CD D1 45                           call fl_load
+466E  CD 7C 46                           call fl_xor
+4671  E1                       sh_next:  pop hl
+4672  11 07 00                           ld de,FLSZ
+4675  19                                 add hl,de
+4676  C1                                 pop bc
+4677  05                                 dec b
+4678  C2 EA 45                           jp nz,sh_1
+467B  C9                                 ret
+467C  7E                       fl_xor:   ld a,(hl)
+467D  A9                                 xor c
+467E  77                                 ld (hl),a
+467F  3A 00 47                           ld a,(fl_type)
+4682  B7                                 or a
+4683  C8                                 ret z
+4684  E5                                 push hl
+4685  11 E0 FF                           ld de,-32
+4688  19                                 add hl,de
+4689  7E                                 ld a,(hl)
+468A  A9                                 xor c
+468B  77                                 ld (hl),a
+468C  11 40 00                           ld de,64
+468F  19                                 add hl,de
+4690  7E                                 ld a,(hl)
+4691  A9                                 xor c
+4692  77                                 ld (hl),a
+4693  E1                                 pop hl
+4694  E5                                 push hl
+4695  79                                 ld a,c
+4696  07                                 rlca
+4697  47                                 ld b,a
+4698  30 01                              jr nc,fx_1
+469A  2B                                 dec hl
+469B  7E                       fx_1:     ld a,(hl)
+469C  A8                                 xor b
+469D  77                                 ld (hl),a
+469E  E1                                 pop hl
+469F  E5                                 push hl
+46A0  79                                 ld a,c
+46A1  0F                                 rrca
+46A2  47                                 ld b,a
+46A3  30 01                              jr nc,fx_2
+46A5  23                                 inc hl
+46A6  7E                       fx_2:     ld a,(hl)
+46A7  A8                                 xor b
+46A8  77                                 ld (hl),a
+46A9  E1                                 pop hl              ; HL preserved for the caller
+46AA  C9                                 ret
+46AB  3A F9 46                           ld a,(chroma)
+46AE  B7                                 or a
+46AF  C8                                 ret z
+46B0  21 FC 46                           ld hl,tphase
+46B3  34                                 inc (hl)
+46B4  7E                                 ld a,(hl)
+46B5  E6 0F                              and 15
+46B7  32 01 47                           ld (tc_ph),a
+46BA  06 00                              ld b,MERRY_R0
+46BC  C5                       tc_m:     push bc
+46BD  3A 01 47                           ld a,(tc_ph)
+46C0  CD DE 46                           call tc_row
+46C3  C1                                 pop bc
+46C4  04                                 inc b
+46C5  78                                 ld a,b
+46C6  FE 04                              cp MERRY_R1+1
+46C8  38 F2                              jr c,tc_m
+46CA  06 15                              ld b,XMAS_R0
+46CC  C5                       tc_x:     push bc
+46CD  3A 01 47                           ld a,(tc_ph)
+46D0  2F                                 cpl
+46D1  E6 0F                              and 15
+46D3  CD DE 46                           call tc_row
+46D6  C1                                 pop bc
+46D7  04                                 inc b
+46D8  78                                 ld a,b
+46D9  FE 18                              cp XMAS_R1+1
+46DB  38 EF                              jr c,tc_x
+46DD  C9                                 ret
+46DE  5F                       tc_row:   ld e,a
+46DF  16 00                              ld d,0
+46E1  21 9C 4A                           ld hl,textpat
+46E4  19                                 add hl,de
+46E5  E5                                 push hl
+46E6  78                                 ld a,b
+46E7  87                                 add a,a
+46E8  6F                                 ld l,a
+46E9  26 00                              ld h,0
+46EB  11 04 50                           ld de,attrrow
+46EE  19                                 add hl,de
+46EF  5E                                 ld e,(hl)
+46F0  23                                 inc hl
+46F1  56                                 ld d,(hl)
+46F2  E1                                 pop hl
+46F3  01 20 00                           ld bc,32
+46F6  ED B0                              ldir
+46F8  C9                                 ret
+46F9  00                       chroma:   db 0
+46FA  00                       fcount:   db 0
+46FB  00                       lastf:    db 0
+46FC  00                       tphase:   db 0
+46FD  1E                       starc:    db ATTR_STAR
+46FE  3C 5A                    seed:     dw 0x5A3C
+4700  00                       fl_type:  db 0
+4701  00                       tc_ph:    db 0
+4702  00                       f_x:      db 0
+4703  00                       f_dir:    db 0
+4704  00 00                    bl_src:   dw 0
+4706  00                       bl_w:     db 0
+4707  00                       bl_sh:    db 0
+4708  00                       bl_col:   db 0
+4709  00                       bl_cy:    db 0
+470A  00                       ab_col:   db 0
+470B  00 00                    sp_th:    dw 0
+470D  00 00                    sp_y:     dw 0
+470F  00 00                    sp_r:     dw 0
+4711  00 00                    sp_cnt:   dw 0
+4713  00                       sp_s:     db 0
+4714  00                       sp_c:     db 0
+4715  00                       sp_x:     db 0
+4716  00                       sp_ys:    db 0
+4717  00                       sp_m3:    db 0
+4718  00                       sp_k:     db 0
+4719  00                       sp_alt:   db 0
+471A  00                       nbaub:    db 0
+471B  00                       nlight:   db 0
+471C  7F 00 07 F0 00 00 00 00            db 0x7F,0x00,0x07,0xF0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7F,0x80,0x0F,0xF0
+472C  00 00 00 00 00 00 00 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1F,0x80,0x0F,0xC0,0x00,0x00,0x00,0x00
+473C  00 00 00 00 1F 80 1F C0            db 0x00,0x00,0x00,0x00,0x1F,0x80,0x1F,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
+474C  1F C0 1F C0 00 00 00 00            db 0x1F,0xC0,0x1F,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1F,0xC0,0x3F,0xC0
+475C  00 00 00 00 00 00 00 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1F,0xC0,0x3F,0xC0,0x3E,0x03,0x87,0x0E
+476C  1C 3C 0E 00 1F E0 37 C0            db 0x1C,0x3C,0x0E,0x00,0x1F,0xE0,0x37,0xC0,0xFF,0x87,0xCF,0x9F,0x3E,0x7E,0x1E,0x00
+477C  1F E0 77 C1 E7 8F DF BF            db 0x1F,0xE0,0x77,0xC1,0xE7,0x8F,0xDF,0xBF,0x7E,0xFF,0x1F,0x00,0x1D,0xE0,0x67,0xC3
+478C  C3 8D DB B7 6E CF 1F 00            db 0xC3,0x8D,0xDB,0xB7,0x6E,0xCF,0x1F,0x00,0x1D,0xF0,0xE7,0xC3,0xC7,0x99,0xF3,0xE7
+479C  CE CF 87 00 19 F0 C7 C7            db 0xCE,0xCF,0x87,0x00,0x19,0xF0,0xC7,0xC7,0xC7,0x89,0xF0,0x27,0xC0,0x07,0x87,0x00
+47AC  18 F0 C7 87 FF 01 E0 07            db 0x18,0xF0,0xC7,0x87,0xFF,0x01,0xE0,0x07,0x80,0x07,0x87,0x00,0x18,0xF9,0xC7,0x87
+47BC  FC 03 E0 0F 80 03 C7 00            db 0xFC,0x03,0xE0,0x0F,0x80,0x03,0xC7,0x00,0x18,0xF9,0x87,0x87,0xE0,0x03,0xE0,0x0F
+47CC  80 03 C7 00 38 7B 87 87            db 0x80,0x03,0xC7,0x00,0x38,0x7B,0x87,0x87,0x80,0x03,0xC0,0x0F,0x00,0x03,0xC6,0x00
+47DC  38 7B 07 87 80 83 C0 0F            db 0x38,0x7B,0x07,0x87,0x80,0x83,0xC0,0x0F,0x00,0x01,0xE6,0x00,0x38,0x3F,0x07,0x87
+47EC  C1 83 C0 0F 00 01 EE 00            db 0xC1,0x83,0xC0,0x0F,0x00,0x01,0xEE,0x00,0x38,0x3F,0x07,0x87,0xC3,0x83,0xC0,0x0F
+47FC  00 01 EC 00 38 3E 07 83            db 0x00,0x01,0xEC,0x00,0x38,0x3E,0x07,0x83,0xFF,0x03,0xC0,0x0F,0x00,0x00,0xFC,0x00
+480C  FE 1E 1F E1 FE 03 C0 0F            db 0xFE,0x1E,0x1F,0xE1,0xFE,0x03,0xC0,0x0F,0x00,0x00,0xF8,0x00,0xFE,0x1C,0x1F,0xE0
+481C  FC 03 C0 0F 00 00 F8 00            db 0xFC,0x03,0xC0,0x0F,0x00,0x00,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
+482C  00 00 F0 00 00 00 00 00            db 0x00,0x00,0xF0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x70,0x00
+483C  00 00 00 00 00 00 00 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xE0,0x00,0x00,0x00,0x00,0x00
+484C  00 00 00 00 00 00 E0 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0xE0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
+485C  00 71 C0 00 00 00 00 00            db 0x00,0x71,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7F,0x80,0x00
+486C  00 00 00 00 00 00 00 00            db 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7F,0x00,0x00,0x00,0x00,0x00,0x00
+487C  00 00 00 00 00 7E 00 00            db 0x00,0x00,0x00,0x00,0x00,0x7E,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
+488C  00 10 00 00                        db 0x00,0x10,0x00,0x00
+4890  00 00 00 E0 00 00 01 C0            db 0x00,0x00,0x00,0xE0,0x00,0x00,0x01,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
+48A0  00 00 00 FC E7 E0 00 00            db 0x00,0x00,0x00,0xFC,0xE7,0xE0,0x00,0x00,0x01,0xE0,0x00,0x00,0x00,0x00,0x00,0x00
+48B0  00 00 00 00 03 FF E7 E0            db 0x00,0x00,0x00,0x00,0x03,0xFF,0xE7,0xE0,0x00,0x00,0x03,0xE0,0x00,0x00,0x80,0x00
+48C0  00 00 00 00 00 00 0F 83            db 0x00,0x00,0x00,0x00,0x00,0x00,0x0F,0x83,0xE1,0xE0,0x00,0x00,0x03,0xE0,0x00,0x01
+48D0  C0 00 00 00 00 00 00 00            db 0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1F,0x01,0xE1,0xE0,0x00,0x00,0x01,0xC0
+48E0  00 01 80 00 00 00 00 00            db 0x00,0x01,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x3E,0x00,0xC3,0xC0,0x00,0x00
+48F0  00 00 00 03 80 00 00 00            db 0x00,0x00,0x00,0x03,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x3C,0x00,0xC3,0xC0
+4900  00 00 00 00 00 07 80 00            db 0x00,0x00,0x00,0x00,0x00,0x07,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7C,0x00
+4910  C3 C7 80 E1 C3 80 7E 1F            db 0xC3,0xC7,0x80,0xE1,0xC3,0x80,0x7E,0x1F,0xF8,0x70,0xF0,0xF0,0x00,0xFE,0x07,0xE0
+4920  78 00 03 DF C3 F7 E7 C0            db 0x78,0x00,0x03,0xDF,0xC3,0xF7,0xE7,0xC0,0xFF,0x1F,0xF8,0xFB,0xF3,0xF8,0x03,0xFE
+4930  0F F0 F8 00 03 FF C3 F7            db 0x0F,0xF0,0xF8,0x00,0x03,0xFF,0xC3,0xF7,0xEF,0xC1,0xC7,0x87,0x81,0xFB,0xFB,0xF8
+4940  07 1E 1C 78 F8 00 03 FB            db 0x07,0x1E,0x1C,0x78,0xF8,0x00,0x03,0xFB,0xC7,0x7C,0xD9,0xE3,0xC7,0x87,0x81,0xBF
+4950  7F 78 0E 1E 3C 78 F8 00            db 0x7F,0x78,0x0E,0x1E,0x3C,0x78,0xF8,0x00,0x03,0xF3,0xC2,0x7C,0x1B,0xC3,0xE3,0x07
+4960  83 3E 7E 78 1E 1E 3E 30            db 0x83,0x3E,0x7E,0x78,0x1E,0x1E,0x3E,0x30,0xF8,0x00,0x03,0xE3,0xC0,0xF8,0x03,0xC1
+4970  F0 07 00 7C 7C 78 1C 3C            db 0xF0,0x07,0x00,0x7C,0x7C,0x78,0x1C,0x3C,0x1F,0x00,0xF8,0x00,0x03,0xE3,0xC0,0xF8
+4980  03 C1 FC 0F 00 7C 7C 78            db 0x03,0xC1,0xFC,0x0F,0x00,0x7C,0x7C,0x78,0x3C,0x3C,0x1F,0xC0,0xF8,0x00,0x03,0xC3
+4990  C0 F8 03 C0 FE 0F 00 7C            db 0xC0,0xF8,0x03,0xC0,0xFE,0x0F,0x00,0x7C,0x7C,0x78,0x3C,0x3C,0x0F,0xE0,0x78,0x00
+49A0  03 C3 C0 F0 03 C0 3F 0F            db 0x03,0xC3,0xC0,0xF0,0x03,0xC0,0x3F,0x0F,0x00,0x78,0x78,0x78,0x3C,0x3C,0x03,0xF0
+49B0  7C 00 03 C3 C0 F0 03 C0            db 0x7C,0x00,0x03,0xC3,0xC0,0xF0,0x03,0xC0,0x0F,0x8F,0x00,0x78,0x78,0x78,0x3C,0x7C
+49C0  00 F8 7C 00 63 C3 C0 F0            db 0x00,0xF8,0x7C,0x00,0x63,0xC3,0xC0,0xF0,0x03,0xDB,0x87,0x8F,0x08,0x78,0x78,0x78
+49D0  3C 7D B8 78 3E 00 C3 C3            db 0x3C,0x7D,0xB8,0x78,0x3E,0x00,0xC3,0xC3,0xD8,0xF0,0x03,0xDB,0x87,0x8F,0x1C,0x78
+49E0  78 7B 3C FD B8 78 1F 07            db 0x78,0x7B,0x3C,0xFD,0xB8,0x78,0x1F,0x07,0x87,0x83,0xF0,0xF0,0x03,0xF3,0xC7,0x8F
+49F0  F8 78 78 7E 3F DF BC 78            db 0xF8,0x78,0x78,0x7E,0x3F,0xDF,0xBC,0x78,0x0F,0xFF,0x07,0x83,0xF0,0xF0,0x03,0xF3
+4A00  FF 07 F0 78 78 7E 1F 9F            db 0xFF,0x07,0xF0,0x78,0x78,0x7E,0x1F,0x9F,0x3F,0xF0,0x03,0xF8,0x03,0x81,0xC0,0xF0
+4A10  01 C0 FC 03 C0 78 78 3C            db 0x01,0xC0,0xFC,0x03,0xC0,0x78,0x78,0x3C,0x0F,0x0E,0x0F,0xC0
+4A1C  01 00 01 00 03 80 03 80            db 0x01,0x00,0x01,0x00,0x03,0x80,0x03,0x80,0xFF,0xFE,0x7F,0xFC,0x3F,0xF8,0x1F,0xF0
+4A2C  1E F0 3C 78 38 38 60 0C            db 0x1E,0xF0,0x3C,0x78,0x38,0x38,0x60,0x0C
+4A34  00 10 00 20 00 08 10 00            db 0x00,0x10,0x00,0x20,0x00,0x08,0x10,0x00,0x10,0x00,0x00,0x00,0x00,0x00,0x00,0x80
+4A44  00 02 00 00 00 00 00 00            db 0x00,0x02,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
+4A54  00 00 00 00 20 00 08 40            db 0x00,0x00,0x00,0x00,0x20,0x00,0x08,0x40,0x00,0x04
+4A5E  00 3C 00 00 3C 00 1F FF            db 0x00,0x3C,0x00,0x00,0x3C,0x00,0x1F,0xFF,0xF8,0x1F,0xFF,0xF8,0x09,0x24,0x90,0x0F
+4A6E  FF F0 04 92 50 07 FF E0            db 0xFF,0xF0,0x04,0x92,0x50,0x07,0xFF,0xE0,0x03,0xFF,0xC0
+4A79  10 10 38 7C DE FE FE 7C            db 0x10,0x10,0x38,0x7C,0xDE,0xFE,0xFE,0x7C,0x38
+4A82  00 00 38 28 38 00 00               db 0x00,0x00,0x38,0x28,0x38,0x00,0x00
+4A89  10 54 00 D6 00 54 10               db 0x10,0x54,0x00,0xD6,0x00,0x54,0x10
+4A90  1A 1B 1D 1E                        db 0x1A,0x1B,0x1D,0x1E
+4A94  1A 1E 1D 1B 1F 1A 1E 1D            db 0x1A,0x1E,0x1D,0x1B,0x1F,0x1A,0x1E,0x1D
+4A9C  1A 1A 1E 1E 1C 1C 1D 1D            db 0x1A,0x1A,0x1E,0x1E,0x1C,0x1C,0x1D,0x1D,0x1B,0x1B,0x1F,0x1F,0x1A,0x1A,0x1E,0x1E
+4AAC  1A 1A 1E 1E 1C 1C 1D 1D            db 0x1A,0x1A,0x1E,0x1E,0x1C,0x1C,0x1D,0x1D,0x1B,0x1B,0x1F,0x1F,0x1A,0x1A,0x1E,0x1E
+4ABC  1A 1A 1E 1E 1C 1C 1D 1D            db 0x1A,0x1A,0x1E,0x1E,0x1C,0x1C,0x1D,0x1D,0x1B,0x1B,0x1F,0x1F,0x1A,0x1A,0x1E,0x1E
+4ACC  06 07                    hr_drv:   ld b,7              ; 7 + 6*13 + 8 = 93 T
+4ACE  10 FE                    hd_w:     djnz hd_w
+4AD0  00                                 nop                 ; +4
+4AD1  3E 00                              ld a,0              ; +7
+4AD3  16 00                              ld d,0              ; +7   (fillers: 111 T)
+4AD5  1E 00                              ld e,0              ; +7   line address low byte
+4AD7  0E 20                              ld c,32             ; +7   -> 125; +40 +9 = first byte at 174 T
+4AD9  3E 60                    row00:    ld a,HBUF/256+0
+4ADB  ED 47                              ld i,a
+4ADD  21 E4 4A                           ld hl,bk00
+4AE0  7B                                 ld a,e
+4AE1  C3 8C CC                           jp lb00+0x8000
+4AE4  7B                       bk00:     ld a,e
+4AE5  81                                 add a,c
+4AE6  5F                                 ld e,a
+4AE7  00                                 nop
+4AE8  D2 D9 4A                           jp nc,row00
+4AEB  3E 61                    row01:    ld a,HBUF/256+1
+4AED  ED 47                              ld i,a
+4AEF  21 F6 4A                           ld hl,bk01
+4AF2  7B                                 ld a,e
+4AF3  C3 AF CC                           jp lb01+0x8000
+4AF6  7B                       bk01:     ld a,e
+4AF7  81                                 add a,c
+4AF8  5F                                 ld e,a
+4AF9  00                                 nop
+4AFA  D2 EB 4A                           jp nc,row01
+4AFD  3E 62                    row02:    ld a,HBUF/256+2
+4AFF  ED 47                              ld i,a
+4B01  21 08 4B                           ld hl,bk02
+4B04  7B                                 ld a,e
+4B05  C3 D2 CC                           jp lb02+0x8000
+4B08  7B                       bk02:     ld a,e
+4B09  81                                 add a,c
+4B0A  5F                                 ld e,a
+4B0B  00                                 nop
+4B0C  D2 FD 4A                           jp nc,row02
+4B0F  3E 63                    row03:    ld a,HBUF/256+3
+4B11  ED 47                              ld i,a
+4B13  21 1A 4B                           ld hl,bk03
+4B16  7B                                 ld a,e
+4B17  C3 F5 CC                           jp lb03+0x8000
+4B1A  7B                       bk03:     ld a,e
+4B1B  81                                 add a,c
+4B1C  5F                                 ld e,a
+4B1D  00                                 nop
+4B1E  D2 0F 4B                           jp nc,row03
+4B21  3E 64                    row04:    ld a,HBUF/256+4
+4B23  ED 47                              ld i,a
+4B25  21 2C 4B                           ld hl,bk04
+4B28  7B                                 ld a,e
+4B29  C3 18 CD                           jp lb04+0x8000
+4B2C  7B                       bk04:     ld a,e
+4B2D  81                                 add a,c
+4B2E  5F                                 ld e,a
+4B2F  00                                 nop
+4B30  D2 21 4B                           jp nc,row04
+4B33  3E 65                    row05:    ld a,HBUF/256+5
+4B35  ED 47                              ld i,a
+4B37  21 3E 4B                           ld hl,bk05
+4B3A  7B                                 ld a,e
+4B3B  C3 3B CD                           jp lb05+0x8000
+4B3E  7B                       bk05:     ld a,e
+4B3F  81                                 add a,c
+4B40  5F                                 ld e,a
+4B41  00                                 nop
+4B42  D2 33 4B                           jp nc,row05
+4B45  3E 66                    row06:    ld a,HBUF/256+6
+4B47  ED 47                              ld i,a
+4B49  21 50 4B                           ld hl,bk06
+4B4C  7B                                 ld a,e
+4B4D  C3 5E CD                           jp lb06+0x8000
+4B50  7B                       bk06:     ld a,e
+4B51  81                                 add a,c
+4B52  5F                                 ld e,a
+4B53  00                                 nop
+4B54  D2 45 4B                           jp nc,row06
+4B57  3E 67                    row07:    ld a,HBUF/256+7
+4B59  ED 47                              ld i,a
+4B5B  21 62 4B                           ld hl,bk07
+4B5E  7B                                 ld a,e
+4B5F  C3 81 CD                           jp lb07+0x8000
+4B62  7B                       bk07:     ld a,e
+4B63  81                                 add a,c
+4B64  5F                                 ld e,a
+4B65  00                                 nop
+4B66  D2 57 4B                           jp nc,row07
+4B69  3E 68                    row08:    ld a,HBUF/256+8
+4B6B  ED 47                              ld i,a
+4B6D  21 74 4B                           ld hl,bk08
+4B70  7B                                 ld a,e
+4B71  C3 A4 CD                           jp lb08+0x8000
+4B74  7B                       bk08:     ld a,e
+4B75  81                                 add a,c
+4B76  5F                                 ld e,a
+4B77  00                                 nop
+4B78  D2 69 4B                           jp nc,row08
+4B7B  3E 69                    row09:    ld a,HBUF/256+9
+4B7D  ED 47                              ld i,a
+4B7F  21 86 4B                           ld hl,bk09
+4B82  7B                                 ld a,e
+4B83  C3 C7 CD                           jp lb09+0x8000
+4B86  7B                       bk09:     ld a,e
+4B87  81                                 add a,c
+4B88  5F                                 ld e,a
+4B89  00                                 nop
+4B8A  D2 7B 4B                           jp nc,row09
+4B8D  3E 6A                    row10:    ld a,HBUF/256+10
+4B8F  ED 47                              ld i,a
+4B91  21 98 4B                           ld hl,bk10
+4B94  7B                                 ld a,e
+4B95  C3 EA CD                           jp lb10+0x8000
+4B98  7B                       bk10:     ld a,e
+4B99  81                                 add a,c
+4B9A  5F                                 ld e,a
+4B9B  00                                 nop
+4B9C  D2 8D 4B                           jp nc,row10
+4B9F  3E 6B                    row11:    ld a,HBUF/256+11
+4BA1  ED 47                              ld i,a
+4BA3  21 AA 4B                           ld hl,bk11
+4BA6  7B                                 ld a,e
+4BA7  C3 0D CE                           jp lb11+0x8000
+4BAA  7B                       bk11:     ld a,e
+4BAB  81                                 add a,c
+4BAC  5F                                 ld e,a
+4BAD  00                                 nop
+4BAE  D2 9F 4B                           jp nc,row11
+4BB1  3E 6C                    row12:    ld a,HBUF/256+12
+4BB3  ED 47                              ld i,a
+4BB5  21 BC 4B                           ld hl,bk12
+4BB8  7B                                 ld a,e
+4BB9  C3 30 CE                           jp lb12+0x8000
+4BBC  7B                       bk12:     ld a,e
+4BBD  81                                 add a,c
+4BBE  5F                                 ld e,a
+4BBF  00                                 nop
+4BC0  D2 B1 4B                           jp nc,row12
+4BC3  3E 6D                    row13:    ld a,HBUF/256+13
+4BC5  ED 47                              ld i,a
+4BC7  21 CE 4B                           ld hl,bk13
+4BCA  7B                                 ld a,e
+4BCB  C3 53 CE                           jp lb13+0x8000
+4BCE  7B                       bk13:     ld a,e
+4BCF  81                                 add a,c
+4BD0  5F                                 ld e,a
+4BD1  00                                 nop
+4BD2  D2 C3 4B                           jp nc,row13
+4BD5  3E 6E                    row14:    ld a,HBUF/256+14
+4BD7  ED 47                              ld i,a
+4BD9  21 E0 4B                           ld hl,bk14
+4BDC  7B                                 ld a,e
+4BDD  C3 76 CE                           jp lb14+0x8000
+4BE0  7B                       bk14:     ld a,e
+4BE1  81                                 add a,c
+4BE2  5F                                 ld e,a
+4BE3  00                                 nop
+4BE4  D2 D5 4B                           jp nc,row14
+4BE7  3E 6F                    row15:    ld a,HBUF/256+15
+4BE9  ED 47                              ld i,a
+4BEB  21 F2 4B                           ld hl,bk15
+4BEE  7B                                 ld a,e
+4BEF  C3 99 CE                           jp lb15+0x8000
+4BF2  7B                       bk15:     ld a,e
+4BF3  81                                 add a,c
+4BF4  5F                                 ld e,a
+4BF5  00                                 nop
+4BF6  D2 E7 4B                           jp nc,row15
+4BF9  3E 70                    row16:    ld a,HBUF/256+16
+4BFB  ED 47                              ld i,a
+4BFD  21 04 4C                           ld hl,bk16
+4C00  7B                                 ld a,e
+4C01  C3 BC CE                           jp lb16+0x8000
+4C04  7B                       bk16:     ld a,e
+4C05  81                                 add a,c
+4C06  5F                                 ld e,a
+4C07  00                                 nop
+4C08  D2 F9 4B                           jp nc,row16
+4C0B  3E 71                    row17:    ld a,HBUF/256+17
+4C0D  ED 47                              ld i,a
+4C0F  21 16 4C                           ld hl,bk17
+4C12  7B                                 ld a,e
+4C13  C3 DF CE                           jp lb17+0x8000
+4C16  7B                       bk17:     ld a,e
+4C17  81                                 add a,c
+4C18  5F                                 ld e,a
+4C19  00                                 nop
+4C1A  D2 0B 4C                           jp nc,row17
+4C1D  3E 72                    row18:    ld a,HBUF/256+18
+4C1F  ED 47                              ld i,a
+4C21  21 28 4C                           ld hl,bk18
+4C24  7B                                 ld a,e
+4C25  C3 02 CF                           jp lb18+0x8000
+4C28  7B                       bk18:     ld a,e
+4C29  81                                 add a,c
+4C2A  5F                                 ld e,a
+4C2B  00                                 nop
+4C2C  D2 1D 4C                           jp nc,row18
+4C2F  3E 73                    row19:    ld a,HBUF/256+19
+4C31  ED 47                              ld i,a
+4C33  21 3A 4C                           ld hl,bk19
+4C36  7B                                 ld a,e
+4C37  C3 25 CF                           jp lb19+0x8000
+4C3A  7B                       bk19:     ld a,e
+4C3B  81                                 add a,c
+4C3C  5F                                 ld e,a
+4C3D  00                                 nop
+4C3E  D2 2F 4C                           jp nc,row19
+4C41  3E 74                    row20:    ld a,HBUF/256+20
+4C43  ED 47                              ld i,a
+4C45  21 4C 4C                           ld hl,bk20
+4C48  7B                                 ld a,e
+4C49  C3 48 CF                           jp lb20+0x8000
+4C4C  7B                       bk20:     ld a,e
+4C4D  81                                 add a,c
+4C4E  5F                                 ld e,a
+4C4F  00                                 nop
+4C50  D2 41 4C                           jp nc,row20
+4C53  3E 75                    row21:    ld a,HBUF/256+21
+4C55  ED 47                              ld i,a
+4C57  21 5E 4C                           ld hl,bk21
+4C5A  7B                                 ld a,e
+4C5B  C3 6B CF                           jp lb21+0x8000
+4C5E  7B                       bk21:     ld a,e
+4C5F  81                                 add a,c
+4C60  5F                                 ld e,a
+4C61  00                                 nop
+4C62  D2 53 4C                           jp nc,row21
+4C65  3E 76                    row22:    ld a,HBUF/256+22
+4C67  ED 47                              ld i,a
+4C69  21 70 4C                           ld hl,bk22
+4C6C  7B                                 ld a,e
+4C6D  C3 8E CF                           jp lb22+0x8000
+4C70  7B                       bk22:     ld a,e
+4C71  81                                 add a,c
+4C72  5F                                 ld e,a
+4C73  00                                 nop
+4C74  D2 65 4C                           jp nc,row22
+4C77  3E 77                    row23:    ld a,HBUF/256+23
+4C79  ED 47                              ld i,a
+4C7B  21 82 4C                           ld hl,bk23
+4C7E  7B                                 ld a,e
+4C7F  C3 B1 CF                           jp lb23+0x8000
+4C82  7B                       bk23:     ld a,e
+4C83  81                                 add a,c
+4C84  5F                                 ld e,a
+4C85  00                                 nop
+4C86  D2 77 4C                           jp nc,row23
+4C89  C3 53 41                           jp hr_end
+4C8C  ED 4F                    lb00:     ld r,a
+4C8E  00 00 00 00 00 00 00 00            ds 32,0
+4CAE  E9                                 jp (hl)
+4CAF  ED 4F                    lb01:     ld r,a
+4CB1  00 00 00 00 00 00 00 00            ds 32,0
+4CD1  E9                                 jp (hl)
+4CD2  ED 4F                    lb02:     ld r,a
+4CD4  00 00 00 00 00 00 00 00            ds 32,0
+4CF4  E9                                 jp (hl)
+4CF5  ED 4F                    lb03:     ld r,a
+4CF7  00 00 00 00 00 00 00 00            ds 32,0
+4D17  E9                                 jp (hl)
+4D18  ED 4F                    lb04:     ld r,a
+4D1A  00 00 00 00 00 00 00 00            ds 32,0
+4D3A  E9                                 jp (hl)
+4D3B  ED 4F                    lb05:     ld r,a
+4D3D  00 00 00 00 00 00 00 00            ds 32,0
+4D5D  E9                                 jp (hl)
+4D5E  ED 4F                    lb06:     ld r,a
+4D60  00 00 00 00 00 00 00 00            ds 32,0
+4D80  E9                                 jp (hl)
+4D81  ED 4F                    lb07:     ld r,a
+4D83  00 00 00 00 00 00 00 00            ds 32,0
+4DA3  E9                                 jp (hl)
+4DA4  ED 4F                    lb08:     ld r,a
+4DA6  00 00 00 00 00 00 00 00            ds 32,0
+4DC6  E9                                 jp (hl)
+4DC7  ED 4F                    lb09:     ld r,a
+4DC9  00 00 00 00 00 00 00 00            ds 32,0
+4DE9  E9                                 jp (hl)
+4DEA  ED 4F                    lb10:     ld r,a
+4DEC  00 00 00 00 00 00 00 00            ds 32,0
+4E0C  E9                                 jp (hl)
+4E0D  ED 4F                    lb11:     ld r,a
+4E0F  00 00 00 00 00 00 00 00            ds 32,0
+4E2F  E9                                 jp (hl)
+4E30  ED 4F                    lb12:     ld r,a
+4E32  00 00 00 00 00 00 00 00            ds 32,0
+4E52  E9                                 jp (hl)
+4E53  ED 4F                    lb13:     ld r,a
+4E55  00 00 00 00 00 00 00 00            ds 32,0
+4E75  E9                                 jp (hl)
+4E76  ED 4F                    lb14:     ld r,a
+4E78  00 00 00 00 00 00 00 00            ds 32,0
+4E98  E9                                 jp (hl)
+4E99  ED 4F                    lb15:     ld r,a
+4E9B  00 00 00 00 00 00 00 00            ds 32,0
+4EBB  E9                                 jp (hl)
+4EBC  ED 4F                    lb16:     ld r,a
+4EBE  00 00 00 00 00 00 00 00            ds 32,0
+4EDE  E9                                 jp (hl)
+4EDF  ED 4F                    lb17:     ld r,a
+4EE1  00 00 00 00 00 00 00 00            ds 32,0
+4F01  E9                                 jp (hl)
+4F02  ED 4F                    lb18:     ld r,a
+4F04  00 00 00 00 00 00 00 00            ds 32,0
+4F24  E9                                 jp (hl)
+4F25  ED 4F                    lb19:     ld r,a
+4F27  00 00 00 00 00 00 00 00            ds 32,0
+4F47  E9                                 jp (hl)
+4F48  ED 4F                    lb20:     ld r,a
+4F4A  00 00 00 00 00 00 00 00            ds 32,0
+4F6A  E9                                 jp (hl)
+4F6B  ED 4F                    lb21:     ld r,a
+4F6D  00 00 00 00 00 00 00 00            ds 32,0
+4F8D  E9                                 jp (hl)
+4F8E  ED 4F                    lb22:     ld r,a
+4F90  00 00 00 00 00 00 00 00            ds 32,0
+4FB0  E9                                 jp (hl)
+4FB1  ED 4F                    lb23:     ld r,a
+4FB3  00 00 00 00 00 00 00 00            ds 32,0
+4FD3  E9                                 jp (hl)
+4FD4  8E 4C                              dw lb00+2
+4FD6  B1 4C                              dw lb01+2
+4FD8  D4 4C                              dw lb02+2
+4FDA  F7 4C                              dw lb03+2
+4FDC  1A 4D                              dw lb04+2
+4FDE  3D 4D                              dw lb05+2
+4FE0  60 4D                              dw lb06+2
+4FE2  83 4D                              dw lb07+2
+4FE4  A6 4D                              dw lb08+2
+4FE6  C9 4D                              dw lb09+2
+4FE8  EC 4D                              dw lb10+2
+4FEA  0F 4E                              dw lb11+2
+4FEC  32 4E                              dw lb12+2
+4FEE  55 4E                              dw lb13+2
+4FF0  78 4E                              dw lb14+2
+4FF2  9B 4E                              dw lb15+2
+4FF4  BE 4E                              dw lb16+2
+4FF6  E1 4E                              dw lb17+2
+4FF8  04 4F                              dw lb18+2
+4FFA  27 4F                              dw lb19+2
+4FFC  4A 4F                              dw lb20+2
+4FFE  6D 4F                              dw lb21+2
+5000  90 4F                              dw lb22+2
+5002  B3 4F                              dw lb23+2
+5004  8E CC                              dw lb00+2+0x8000
+5006  B1 CC                              dw lb01+2+0x8000
+5008  D4 CC                              dw lb02+2+0x8000
+500A  F7 CC                              dw lb03+2+0x8000
+500C  1A CD                              dw lb04+2+0x8000
+500E  3D CD                              dw lb05+2+0x8000
+5010  60 CD                              dw lb06+2+0x8000
+5012  83 CD                              dw lb07+2+0x8000
+5014  A6 CD                              dw lb08+2+0x8000
+5016  C9 CD                              dw lb09+2+0x8000
+5018  EC CD                              dw lb10+2+0x8000
+501A  0F CE                              dw lb11+2+0x8000
+501C  32 CE                              dw lb12+2+0x8000
+501E  55 CE                              dw lb13+2+0x8000
+5020  78 CE                              dw lb14+2+0x8000
+5022  9B CE                              dw lb15+2+0x8000
+5024  BE CE                              dw lb16+2+0x8000
+5026  E1 CE                              dw lb17+2+0x8000
+5028  04 CF                              dw lb18+2+0x8000
+502A  27 CF                              dw lb19+2+0x8000
+502C  4A CF                              dw lb20+2+0x8000
+502E  6D CF                              dw lb21+2+0x8000
+5030  90 CF                              dw lb22+2+0x8000
+5032  B3 CF                              dw lb23+2+0x8000
 5100  00 03 06 09 0C 10 13 16            db 0x00,0x03,0x06,0x09,0x0C,0x10,0x13,0x16,0x19,0x1C,0x1F,0x22,0x25,0x28,0x2B,0x2E
 5110  31 33 36 39 3C 3F 41 44            db 0x31,0x33,0x36,0x39,0x3C,0x3F,0x41,0x44,0x47,0x49,0x4C,0x4E,0x51,0x53,0x55,0x58
 5120  5A 5C 5E 60 62 64 66 68            db 0x5A,0x5C,0x5E,0x60,0x62,0x64,0x66,0x68,0x6A,0x6B,0x6D,0x6F,0x70,0x71,0x73,0x74

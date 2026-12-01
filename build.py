@@ -163,21 +163,7 @@ def generate():
     g.append(dbs('lightcol', LIGHTCOL))
     g.append(dbs('textpat', [TEXTCOL[(i >> 1) & 7] for i in range(48)]))
 
-    # Chroma 81 line buffers: one per character row so each row has its
-    # own 32 attribute bytes (attribute = byte at execution address).
-    for r in range(24):
-        g.append('ls%02d:     ld r,a\n          ds 32,0\n          ret' % r)
-    g.append('attrrow:')
-    for r in range(24):
-        g.append('          dw ls%02d+2+0x8000' % r)
-    g.append('hr_stack:')
-    st = ['hrgra'] * 8
-    for r in range(1, 24):
-        st += ['hrgrb', 'ls%02d+0x8000' % r] + ['hrgra'] * 7
-    st.append('hr_cpost')
-    for i in range(0, len(st), 8):
-        g.append('          dw ' + ','.join(st[i:i + 8]))
-
+    g.append(gen_driver())
     g.append('          align 256')
     sint = [int(round(127 * math.sin(2 * math.pi * i / 256))) & 255 for i in range(256)]
     g.append(dbs('sintab', sint))
@@ -185,6 +171,57 @@ def generate():
     g.append('code_end:')
     g.append('          assert code_end < 0x5C00')
     return '\n'.join(g) + '\n', eq
+
+
+def gen_driver():
+    """WRX display driver, generated as 24 unrolled character-row blocks.
+
+    Every pixel line takes exactly 207 T-states:
+      rowNN: ld a,page 7, ld i,a 9, ld hl,bkNN 10, ld a,e 4, jp lbNN+0x8000 10 = 40
+      lbNN:  ld r,a 9, 32 x display byte 128, jp (hl) 4                       = 141
+      bkNN:  ld a,e 4, add a,c 4, ld e,a 4, nop 4, jp nc,rowNN 10            =  26
+    E is the low byte of the line address (0,32,..,224) and C = 32.  When E
+    wraps the row is finished and execution falls through into the next
+    row's block, which costs the same as the jump back, so every line is
+    207 T.  The line buffers run at +0x8000 so the ULA shows them; each has
+    its own address, which gives the Chroma 81 one attribute per 8x8 cell.
+    The buffers end with the operand-less JP (HL) because ordinary reads
+    above 0xC000 return Chroma 81 colour RAM.
+
+    The first display byte is fetched 174 T-states after JP (IX) enters
+    hr_drv, which centres the picture.
+    """
+    L = []
+    L.append('hr_drv:   ld b,7              ; 7 + 6*13 + 8 = 93 T')
+    L.append('hd_w:     djnz hd_w')
+    L.append('          nop                 ; +4')
+    L.append('          ld a,0              ; +7')
+    L.append('          ld d,0              ; +7   (fillers: 111 T)')
+    L.append('          ld e,0              ; +7   line address low byte')
+    L.append('          ld c,32             ; +7   -> 125; +40 +9 = first byte at 174 T')
+    for r in range(24):
+        L.append('row%02d:    ld a,HBUF/256+%d' % (r, r))
+        L.append('          ld i,a')
+        L.append('          ld hl,bk%02d' % r)
+        L.append('          ld a,e')
+        L.append('          jp lb%02d+0x8000' % r)
+        L.append('bk%02d:     ld a,e' % r)
+        L.append('          add a,c')
+        L.append('          ld e,a')
+        L.append('          nop')
+        L.append('          jp nc,row%02d' % r)
+    L.append('          jp hr_end')
+    for r in range(24):
+        L.append('lb%02d:     ld r,a' % r)
+        L.append('          ds 32,0')
+        L.append('          jp (hl)')
+    L.append('lbufadr:')
+    for r in range(24):
+        L.append('          dw lb%02d+2' % r)
+    L.append('attrrow:')
+    for r in range(24):
+        L.append('          dw lb%02d+2+0x8000' % r)
+    return '\n'.join(L)
 
 
 def make_p(code):
